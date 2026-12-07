@@ -105,8 +105,11 @@ Tampilan mengikuti desain "Daily Track" (handoff dari claude.ai/design); isi tem
     memutus), dihitung otomatis dari log. Hari ini yang belum lengkap tidak memutus streak.
     Detailnya menampilkan rekor terpanjang dan kisi 28 hari terakhir.
   - **Angka**: catat nilai menuju target, naik atau turun (berat badan 80 → 72 kg, bench press
-    60 → 100 kg). Detailnya berisi grafik garis riwayat dengan garis target; ketuk/geser grafik
-    untuk melihat nilai tiap titik.
+    60 → 100 kg). Detailnya berisi grafik garis riwayat dengan garis target. Bila riwayat
+    lebih dari 2 minggu, minggu-minggu lalu diratakan (rata-rata per minggu Senin–Minggu) menjadi
+    kurva mulus tanpa titik (monoton, tanpa puncak palsu), menyambung ke input minggu ini yang
+    tetap tampil per titik. Geser grafik untuk membaca nilai: di kurva nilainya perkiraan (≈),
+    di minggu ini nilai aslinya.
   - **Hitungan**: tambah +1 langsung dari kartu (tahan untuk jumlah lain), total atau direset per
     minggu/bulan/tahun. Detailnya menampilkan jumlah per periode.
   - **Finansial & keinginan** (dana darurat, laptop): progresnya dibaca dari saldo tabungan di
@@ -137,6 +140,11 @@ Tampilan mengikuti desain "Daily Track" (handoff dari claude.ai/design); isi tem
   sisanya (lihat `AppFonts` di `lib/theme/app_theme.dart`). Paket `google_fonts` sudah dilepas
   karena mengunduh font saat runtime.
 - Data disimpan lokal dengan `sqflite`, tanpa backend.
+
+## Rencana ke depan
+
+- **Laporan progres nyata (PDF)** — saat target angka tercapai, ada opsi melihat dan mengekspor
+  progres aslinya: semua input per tanggal, bukan kurva rata-rata mingguan di grafik.
 
 ## Struktur kode
 

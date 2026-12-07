@@ -36,6 +36,7 @@ import 'package:grou/screens/shell_screen.dart';
 import 'package:grou/screens/stats_screen.dart';
 import 'package:grou/screens/target_detail_screen.dart';
 import 'package:grou/screens/target_tab.dart';
+import 'package:grou/widgets/progress_line_chart.dart';
 import 'package:grou/widgets/target_sheets.dart';
 import 'package:grou/screens/template_editor_screen.dart';
 import 'package:grou/theme/app_theme.dart';
@@ -133,8 +134,17 @@ Future<void> _seedTargets(TargetProvider targets) async {
   await targets.save(Target(kind: TargetKind.count, title: 'Gym', unit: 'sesi', targetValue: 3, period: TargetPeriod.week, createdAt: today.subtract(const Duration(days: 30))));
   await targets.save(Target(kind: TargetKind.count, title: 'Baca buku', unit: 'buku', targetValue: 12, period: TargetPeriod.year, createdAt: today.subtract(const Duration(days: 90))));
   final [_, weight, gym, books] = targets.active;
-  for (final (i, kg) in [79.2, 78.1, 78.4, 76.9, 76.2, 75.4].indexed) {
-    await targets.addEntry(TargetEntry(targetId: weight.id, date: today.subtract(Duration(days: 35 - i * 7)), value: kg, note: i == 5 ? 'Pagi, sebelum sarapan' : null));
+  // Ditimbang tiap dua hari selama enam minggu, naik-turun seperti aslinya;
+  // grafiknya meratakan minggu-minggu lalu dan merinci minggu ini.
+  const noise = [0.4, -0.3, 0.6, -0.5, 0.1, 0.5, -0.2, -0.6, 0.3];
+  for (var back = 40, i = 0; back >= 0; back -= 2, i++) {
+    final kg = 75.2 + back * 0.1 + noise[i % noise.length];
+    await targets.addEntry(TargetEntry(
+      targetId: weight.id,
+      date: today.subtract(Duration(days: back)),
+      value: double.parse(kg.toStringAsFixed(1)),
+      note: back == 0 ? 'Pagi, sebelum sarapan' : null,
+    ));
   }
   for (var d = 1; d < 30; d += 3) {
     await targets.addEntry(TargetEntry(targetId: gym.id, date: today.subtract(Duration(days: d)), value: 1));
@@ -318,6 +328,16 @@ void main() {
         await tester.tap(find.text(title));
         await shot(name);
         expect(find.byType(TargetDetailScreen), findsOneWidget);
+        if (title == 'Berat badan') {
+          // Menahan jari di bagian kurva: nilai perkiraan mengikuti kurva.
+          final chart = tester.getRect(find.byType(ProgressLineChart));
+          final gesture = await tester.startGesture(chart.centerLeft + Offset(chart.width * 0.35, 0));
+          await gesture.moveBy(const Offset(30, 0));
+          await tester.pump();
+          await shot('3i_grafik_geser');
+          await gesture.up();
+          await tester.pumpAndSettle();
+        }
         navigatorKey.currentState!.pop();
         await tester.pumpAndSettle();
       }
