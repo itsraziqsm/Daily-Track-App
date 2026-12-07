@@ -185,6 +185,39 @@ void main() {
       await agenda.removeActivityReminder(42);
       expect(agenda.items, isEmpty);
     });
+
+    test('jam dan judul agenda tertaut ikut berubah saat kegiatannya diubah', () async {
+      const gym = Activity(id: 42, templateId: 1, startTime: '18.00', endTime: '19.30', title: 'Gym', category: 'Olahraga', sortOrder: 0);
+      await agenda.setActivityReminder(gym, minutesBefore: 15, days: {1, 3});
+      await agenda.save(AgendaItem(title: 'Rapat', date: DateTime(2026, 11, 3), startTime: '10.00'));
+
+      agenda.onActivities(const [
+        Activity(id: 42, templateId: 1, startTime: '19.00', endTime: '20.00', title: 'Gym sore', category: 'Olahraga', sortOrder: 0),
+        Activity(id: 7, templateId: 1, startTime: '05.00', endTime: '05.30', title: 'Lain', category: 'x', sortOrder: 1),
+      ]);
+      // Penyimpanan berjalan di latar; tunggu sampai agenda dimuat ulang.
+      for (var i = 0; i < 50 && agenda.reminderFor(42)!.startTime != '19.00'; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 10));
+      }
+      final item = agenda.reminderFor(42)!;
+      expect(item.title, 'Gym sore');
+      expect(item.timeLabel, '19.00–20.00');
+      expect(item.reminderMinutes, 15, reason: 'pengingat dan pengulangan tidak berubah');
+      expect(item.repeatDays, [1, 3]);
+      expect(agenda.items.firstWhere((i) => i.activityId == null).startTime, '10.00', reason: 'agenda biasa tidak disentuh');
+
+      // Tersimpan, bukan hanya di memori.
+      final fresh = AgendaProvider();
+      await fresh.load();
+      expect(fresh.reminderFor(42)!.startTime, '19.00');
+
+      // Kegiatan dihapus dari template: agendanya tetap ada sebagai agenda biasa.
+      agenda.onActivities(const [
+        Activity(id: 7, templateId: 1, startTime: '05.00', endTime: '05.30', title: 'Lain', category: 'x', sortOrder: 1),
+      ]);
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      expect(agenda.reminderFor(42)!.title, 'Gym sore');
+    });
   });
 
   test('migrasi v7 → v8 menambah kolom tautan kegiatan tanpa menghapus agenda', () async {

@@ -29,7 +29,54 @@ class AgendaProvider extends ChangeNotifier {
     _occurrences = await _db.agendaOccurrences();
     _zone = AppTime.zone;
     notifyListeners();
+    if (await _syncLinked()) return;
     await _syncReminders();
+  }
+
+  /// Kegiatan semua template menurut id, untuk agenda tertaut.
+  Map<int, Activity> _activities = const {};
+  bool _syncingLinked = false;
+
+  /// Dipanggil setiap kali template berubah: judul dan jam agenda tertaut
+  /// mengikuti kegiatannya. Murah bila tidak ada yang berubah.
+  void onActivities(Iterable<Activity> activities) {
+    _activities = {for (final a in activities) a.id: a};
+    _syncLinked();
+  }
+
+  /// Menyamakan agenda tertaut dengan kegiatannya; true bila ada yang diubah
+  /// (dan agenda sudah dimuat ulang). Agenda yang kegiatannya sudah dihapus
+  /// dibiarkan sebagai agenda biasa.
+  Future<bool> _syncLinked() async {
+    if (_syncingLinked || _activities.isEmpty) return false;
+    final stale = [
+      for (final item in _items)
+        if (_activities[item.activityId] case final a?)
+          if (a.title != item.title || a.startTime != item.startTime || a.endTime != item.endTime) (item, a),
+    ];
+    if (stale.isEmpty) return false;
+    _syncingLinked = true;
+    try {
+      for (final (item, a) in stale) {
+        await _db.saveAgendaItem(AgendaItem(
+          id: item.id,
+          title: a.title,
+          note: item.note,
+          date: item.date,
+          startTime: a.startTime,
+          endTime: a.endTime,
+          repeat: item.repeat,
+          repeatDays: item.repeatDays,
+          repeatUntil: item.repeatUntil,
+          reminderMinutes: item.reminderMinutes,
+          activityId: item.activityId,
+        ));
+      }
+    } finally {
+      _syncingLinked = false;
+    }
+    await load();
+    return true;
   }
 
   /// Dipanggil saat zona waktu aplikasi berubah: jam agenda tetap, tapi

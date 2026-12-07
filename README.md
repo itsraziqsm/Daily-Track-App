@@ -82,7 +82,9 @@ Tampilan mengikuti desain "Daily Track" (handoff dari claude.ai/design); isi tem
   supaya berulang. Kegiatannya otomatis masuk Agenda sebagai agenda tertaut (ikon daftar
   tugas di kartunya), memakai nada dering dan sakelar notifikasi agenda; bila notifikasi mati,
   popup menawarkan untuk menyalakannya. Kartu yang punya pengingat hari ini menampilkan ikon
-  lonceng. Membatalkan kegiatan melewati pengingatnya untuk hari itu saja.
+  lonceng. Membatalkan kegiatan melewati pengingatnya untuk hari itu saja. Judul dan jam agenda
+  tertaut otomatis mengikuti kegiatannya saat template diubah; bila kegiatannya dihapus dari
+  template, agendanya tetap ada sebagai agenda biasa.
 - **Animasi centang** — cincin menyapu melingkar, lingkaran terisi, lalu centang digambar
   (`lib/widgets/animated_check_circle.dart`). Irama dan proporsinya diambil dari aset animasi
   yang disediakan, tapi digambar sebagai vektor agar transparan, tajam, dan ikut warna palet.

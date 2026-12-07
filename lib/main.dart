@@ -43,7 +43,10 @@ class GroUApp extends StatelessWidget {
         // dijadwal ulang saat zona di Pengaturan berubah.
         ChangeNotifierProxyProvider<ScheduleProvider, AgendaProvider>(
           create: (_) => AgendaProvider(),
-          update: (_, schedule, agenda) => agenda!..onTimeZone(schedule.timeZone),
+          update: (_, schedule, agenda) => agenda!
+            ..onTimeZone(schedule.timeZone)
+            // Agenda dari "Ingatkan" ikut judul dan jam kegiatannya.
+            ..onActivities(schedule.templates.expand((t) => t.activities)),
         ),
         // Target streak dihitung dari log harian, target finansial dari
         // saldo tabungan.
