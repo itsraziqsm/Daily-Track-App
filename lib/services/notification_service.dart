@@ -40,6 +40,10 @@ class NotificationService {
   static const _channelName = 'GroU';
   static const _channelDescription = 'Pengingat kegiatan dan ringkasan harian';
 
+  /// Di Android 8+ nada sebuah saluran tidak bisa diubah setelah dibuat,
+  /// jadi tiap nada dering pilihan mendapat saluran sendiri.
+  static const _soundChannelPrefix = 'grou_sound_';
+
   /// Rentang id agar tiap jenis notifikasi tidak saling menimpa.
   static const _activityIdBase = 1000;
   static const _morningId = 10;
@@ -125,6 +129,46 @@ class NotificationService {
   List<AgendaReminder> _agendaReminders = const [];
   Future<void> _pending = Future.value();
 
+  /// Uri nada dering pilihan; null berarti nada bawaan perangkat.
+  String? _soundUri;
+
+  /// Mengganti nada dering lalu menjadwal ulang semua notifikasi, supaya
+  /// yang sudah terjadwal ikut berbunyi dengan nada baru.
+  Future<void> setSound(String? uri) {
+    if (uri == _soundUri) return Future.value();
+    _soundUri = uri;
+    return _rescheduleAll();
+  }
+
+  /// Id saluran Android untuk [soundUri]; nada bawaan memakai saluran lama.
+  @visibleForTesting
+  static String channelIdFor(String? soundUri) {
+    if (soundUri == null) return _channelId;
+    // FNV-1a 32-bit: pendek dan stabil antar-sesi.
+    var hash = 0x811c9dc5;
+    for (final unit in soundUri.codeUnits) {
+      hash = ((hash ^ unit) * 0x01000193) & 0xffffffff;
+    }
+    return '$_soundChannelPrefix${hash.toRadixString(16).padLeft(8, '0')}';
+  }
+
+  /// Menghapus saluran nada lama supaya tidak menumpuk di pengaturan sistem.
+  Future<void> _pruneSoundChannels() async {
+    if (!Platform.isAndroid) return;
+    final android = _plugin.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
+    if (android == null) return;
+    try {
+      final current = channelIdFor(_soundUri);
+      for (final channel in await android.getNotificationChannels() ?? const <AndroidNotificationChannel>[]) {
+        if (channel.id.startsWith(_soundChannelPrefix) && channel.id != current) {
+          await android.deleteNotificationChannel(channel.id);
+        }
+      }
+    } catch (e) {
+      debugPrint('Gagal merapikan saluran notifikasi: $e');
+    }
+  }
+
   /// Menjadwal ulang pengingat kegiatan sesuai template hari ini dan
   /// preferensi. Dipanggil setiap kali template, zona waktu, atau toggle berubah.
   Future<void> reschedule({
@@ -164,6 +208,7 @@ class NotificationService {
     if (!_ready) return;
     _exactAlarms = true;
     await _plugin.cancelAll();
+    await _pruneSoundChannels();
     if (!_enabled) return;
 
     final nowUtc = DateTime.now().toUtc();
@@ -234,16 +279,20 @@ class NotificationService {
     await _plugin.cancelAll();
   }
 
-  static const _details = NotificationDetails(
-    android: AndroidNotificationDetails(
-      _channelId,
-      _channelName,
-      channelDescription: _channelDescription,
-      importance: Importance.high,
-      priority: Priority.high,
-    ),
-    iOS: DarwinNotificationDetails(),
-  );
+  NotificationDetails get _details {
+    final sound = _soundUri;
+    return NotificationDetails(
+      android: AndroidNotificationDetails(
+        channelIdFor(sound),
+        sound == null ? _channelName : '$_channelName · nada pilihan',
+        channelDescription: _channelDescription,
+        importance: Importance.high,
+        priority: Priority.high,
+        sound: sound == null ? null : UriAndroidNotificationSound(sound),
+      ),
+      iOS: const DarwinNotificationDetails(),
+    );
+  }
 
   Future<void> _scheduleDaily({
     required int id,

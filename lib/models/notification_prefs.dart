@@ -27,6 +27,12 @@ class NotificationPrefs {
   /// Sakelar utama; mati berarti tidak ada notifikasi apa pun.
   static const enabledKey = '${prefix}enabled';
 
+  /// Uri nada dering yang dipakai; tidak ada berarti nada bawaan perangkat.
+  static const soundKey = '${prefix}sound';
+
+  /// Pustaka nada dering (JSON, lihat NotificationSound.encodeList).
+  static const soundLibraryKey = '${prefix}sounds';
+
   static String keyOf(NotificationKind kind) => '$prefix${kind.name}';
 
   /// Membaca nilai tersimpan; null (belum pernah diatur) memakai [fallback].

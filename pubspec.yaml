@@ -29,6 +29,9 @@ dependencies:
   timezone: ^0.10.0
   local_auth: ^3.0.2
   crypto: ^3.0.8
+  # Plugin lokal (Android): pemilih nada dering, unggah file audio, pratinjau.
+  grou_sound:
+    path: packages/grou_sound
 
 dev_dependencies:
   flutter_test:

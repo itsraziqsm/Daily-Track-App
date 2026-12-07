@@ -23,6 +23,9 @@ import 'package:grou/models/target.dart';
 import 'package:grou/providers/agenda_provider.dart';
 import 'package:grou/providers/target_provider.dart';
 import 'package:grou/providers/schedule_provider.dart';
+import 'package:grou/providers/sound_provider.dart';
+import 'package:grou/models/notification_prefs.dart';
+import 'package:grou/models/notification_sound.dart';
 import 'package:grou/screens/cancellation_log_screen.dart';
 import 'package:grou/screens/manage_templates_screen.dart';
 import 'package:grou/screens/notification_feed_screen.dart';
@@ -175,6 +178,7 @@ void main() {
   late ScheduleProvider provider;
   late FinanceProvider finance;
   late AppLock lock;
+  late SoundProvider sounds;
   late AgendaProvider agenda;
   late TargetProvider targets;
 
@@ -202,6 +206,16 @@ void main() {
         if (agenda.items.isEmpty) await _seedAgenda(agenda);
         lock = AppLock();
         await lock.load();
+        await DatabaseHelper.instance.setSetting(
+          NotificationPrefs.soundLibraryKey,
+          NotificationSound.encodeList(const [
+            NotificationSound(uri: 'content://media/external/audio/media/31', title: 'Lonceng pagi', source: SoundSource.upload),
+            NotificationSound(uri: 'content://media/internal/audio/media/12', title: 'Ceria', source: SoundSource.system),
+          ]),
+        );
+        await DatabaseHelper.instance.setSetting(NotificationPrefs.soundKey, 'content://media/external/audio/media/31');
+        sounds = SoundProvider()..applySound = (_) async {};
+        await sounds.load();
         finance = FinanceProvider();
         await finance.load();
         if (finance.firstMonth == null) await _seedFinance(finance);
@@ -226,6 +240,7 @@ void main() {
       addTearDown(targets.dispose);
       addTearDown(finance.dispose);
       addTearDown(lock.dispose);
+      addTearDown(sounds.dispose);
       addTearDown(provider.dispose);
       addTearDown(agenda.dispose);
 
@@ -238,6 +253,7 @@ void main() {
             ChangeNotifierProvider.value(value: targets),
             ChangeNotifierProvider.value(value: finance),
             ChangeNotifierProvider.value(value: lock),
+            ChangeNotifierProvider.value(value: sounds),
           ],
           child: MaterialApp(
             navigatorKey: navigatorKey,
@@ -406,6 +422,19 @@ void main() {
       await shot('4k_setelan_notifikasi');
       expect(find.text('Pengingat pengeluaran'), findsOneWidget);
       expect(find.text('Agenda'), findsWidgets);
+      expect(find.text('Lonceng pagi'), findsOneWidget, reason: 'nada yang dipakai tampil di baris Nada dering');
+      await tester.tap(find.text('Nada dering'));
+      await shot('4n_sheet_nada');
+      expect(find.text('Unggah file audio'), findsOneWidget);
+      navigatorKey.currentState!.pop();
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Pustaka nada dering'));
+      await shot('4o_pustaka_nada');
+      expect(find.text('Nada sistem · Dipakai'), findsNothing);
+      expect(find.text('Diunggah · Dipakai'), findsOneWidget);
+      expect(find.byTooltip('Hapus'), findsNWidgets(2), reason: 'nada bawaan tidak bisa dihapus');
+      navigatorKey.currentState!.pop();
+      await tester.pumpAndSettle();
       navigatorKey.currentState!.pop();
       await tester.pumpAndSettle();
       navigatorKey.currentState!.push(MaterialPageRoute(builder: (_) => const AuthSettingsScreen()));

@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 import 'providers/agenda_provider.dart';
 import 'providers/finance_provider.dart';
 import 'providers/schedule_provider.dart';
+import 'providers/sound_provider.dart';
 import 'providers/target_provider.dart';
 import 'screens/shell_screen.dart';
 import 'services/app_lock.dart';
@@ -37,6 +38,7 @@ class GroUApp extends StatelessWidget {
         ChangeNotifierProvider(create: (_) => lock ?? AppLock()),
         ChangeNotifierProvider(create: (_) => ScheduleProvider(themeMode: themeMode)),
         ChangeNotifierProvider(create: (_) => FinanceProvider()),
+        ChangeNotifierProvider(create: (_) => SoundProvider()),
         // Pengingat agenda dihitung pada zona waktu aplikasi, jadi ikut
         // dijadwal ulang saat zona di Pengaturan berubah.
         ChangeNotifierProxyProvider<ScheduleProvider, AgendaProvider>(

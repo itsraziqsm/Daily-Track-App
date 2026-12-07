@@ -23,6 +23,12 @@ Tampilan mengikuti desain "Daily Track" (handoff dari claude.ai/design); isi tem
   notifikasi apa pun) dan **Setelan notifikasi** untuk tiap jenis: kegiatan (10 menit sebelum
   mulai), agenda, ringkasan harian (pagi 06.00, malam 21.30), dan **pengingat pengeluaran** —
   sekali sebulan saat pengeluaran bulan berjalan mencapai 70% dari pemasukannya.
+  Paling atas ada **Nada dering** (bawaan perangkat, nada sistem, atau file audio yang
+  diunggah) dan **Pustaka nada dering** (nada yang pernah dipakai; bisa diputar, dipakai lagi,
+  atau dihapus). File unggahan disalin ke folder `Notifications/GroU` lewat MediaStore supaya
+  sistem bisa membunyikannya (butuh Android 10+); tiap nada memakai saluran notifikasi sendiri
+  karena di Android 8+ nada saluran tidak bisa diubah setelah dibuat. Sisi native ada di plugin
+  lokal `packages/grou_sound`, jadi tidak ada yang perlu diubah di folder `android/`.
 - **Navigasi** — empat tab ikon di bawah (Hari Ini, Agenda, Target, Keuangan), bisa diketuk
   atau digeser kanan-kiri. **Pengaturan** dibuka dari ikon profil di kanan lonceng notifikasi.
 - **Keuangan** — pengeluaran bulanan dan rancangan tabungan:
@@ -161,9 +167,12 @@ lib/
   widgets/                       # ActivityTile, sheet alasan batal / zona waktu / tema, ring chart
   theme/app_theme.dart           # palet terang & gelap (ThemeExtension) dan ThemeData
   services/notification_service.dart  # notifikasi lokal terjadwal
+  providers/sound_provider.dart  # nada dering & pustakanya
+  screens/sound_screens.dart     # sheet Nada dering, Pustaka nada dering
   services/app_lock.dart         # kunci aplikasi: cakupan, kode (hash), biometrik, sesi
   utils/app_time.dart            # zona waktu aktif (WIB/WITA/WIT) & helper waktu
 assets/branding/                 # logo GroU + turunannya untuk ikon & splash
+packages/grou_sound/           # plugin lokal Android: pemilih nada, impor ke MediaStore, pratinjau
 tool/brand_assets.py             # membangkitkan turunan logo dari grou_source.png
 ```
 

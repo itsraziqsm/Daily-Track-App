@@ -7,6 +7,7 @@ import '../providers/schedule_provider.dart';
 import '../services/app_lock.dart';
 import '../theme/app_theme.dart';
 import '../utils/app_time.dart';
+import '../widgets/link_row.dart';
 import '../widgets/lock_screen.dart';
 import '../widgets/theme_mode_sheet.dart';
 import '../widgets/timezone_sheet.dart';
@@ -83,7 +84,7 @@ class SettingsScreen extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 9),
-          _LinkRow(
+          LinkRow(
             label: 'Kelola Template',
             sub: '${provider.templates.length} template · atur kegiatan dan hari pemakaiannya',
             builder: (_) => const ManageTemplatesScreen(),
@@ -134,7 +135,7 @@ class SettingsScreen extends StatelessWidget {
             onTap: () => NotificationSettingsScreen.toggle(context, () => provider.setNotificationsEnabled(!provider.notificationsEnabled)),
           ),
           const SizedBox(height: 9),
-          _LinkRow(
+          LinkRow(
             label: 'Setelan notifikasi',
             sub: 'Kegiatan, agenda, ringkasan harian, pengeluaran',
             builder: (_) => const NotificationSettingsScreen(),
@@ -142,7 +143,7 @@ class SettingsScreen extends StatelessWidget {
           const SizedBox(height: 26),
           Text('KEAMANAN', style: TextStyle(fontFamily: AppFonts.subtitle, fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 1.2, color: c.inkMuted)),
           const SizedBox(height: 11),
-          _LinkRow(
+          LinkRow(
             label: 'Autentikasi',
             sub: switch (lock.enabled ? lock.scope : LockScope.none) {
               LockScope.none => 'Tidak aktif · kunci dengan PIN, pola, atau biometrik',
@@ -157,13 +158,13 @@ class SettingsScreen extends StatelessWidget {
           const SizedBox(height: 26),
           Text('LAINNYA', style: TextStyle(fontFamily: AppFonts.subtitle, fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 1.2, color: c.inkMuted)),
           const SizedBox(height: 11),
-          _LinkRow(
+          LinkRow(
             label: 'Statistik',
             sub: 'Disiplin mingguan, grafik per hari, alasan tersering',
             builder: (_) => const StatsScreen(),
           ),
           const SizedBox(height: 9),
-          _LinkRow(
+          LinkRow(
             label: 'Log pembatalan',
             sub: cancelled == 0 ? 'Belum ada kegiatan yang dibatalkan' : '$cancelled kegiatan dibatalkan · per hari',
             builder: (_) => const CancellationLogScreen(),
@@ -183,55 +184,7 @@ class SettingsScreen extends StatelessWidget {
 }
 
 /// Baris yang membuka layar lain.
-class _LinkRow extends StatelessWidget {
-  final String label;
-  final String sub;
-  final WidgetBuilder builder;
 
-  /// Dijalankan sebelum layar dibuka; layar batal dibuka bila hasilnya false.
-  final Future<bool> Function()? guard;
-
-  const _LinkRow({required this.label, required this.sub, required this.builder, this.guard});
-
-  @override
-  Widget build(BuildContext context) {
-    final c = AppColors.of(context);
-    return GestureDetector(
-      onTap: () async {
-        if (guard != null && !await guard!()) return;
-        if (context.mounted) Navigator.of(context).push(MaterialPageRoute(builder: builder));
-      },
-      behavior: HitTestBehavior.opaque,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
-        decoration: BoxDecoration(
-          color: c.card,
-          border: Border.all(color: c.line, width: 1.5),
-          borderRadius: BorderRadius.circular(18),
-        ),
-        child: Row(
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(label, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, letterSpacing: -0.2, color: c.ink)),
-                  const SizedBox(height: 3),
-                  Text(sub, style: TextStyle(fontFamily: AppFonts.subtitle, fontSize: 11.5, fontWeight: FontWeight.w600, color: c.inkMuted)),
-                ],
-              ),
-            ),
-            const SizedBox(width: 10),
-            Icon(LucideIcons.chevronRight, size: 18, color: c.inkMuted2),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// Baris aturan pelacakan. Tampil netral; menampilkan chevron dan merespons
-/// ketukan hanya bila [onTap] diisi.
 class _RuleRow extends StatelessWidget {
   final String label;
   final String sub;
@@ -285,4 +238,3 @@ class _RuleRow extends StatelessWidget {
     );
   }
 }
-

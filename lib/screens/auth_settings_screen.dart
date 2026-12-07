@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 
 import '../services/app_lock.dart';
 import '../theme/app_theme.dart';
+import '../widgets/choice_row.dart';
 import '../widgets/lock_screen.dart';
 import '../widgets/section_parts.dart';
 import '../widgets/sheet_parts.dart';
@@ -85,7 +86,7 @@ class _AuthSettingsScreenState extends State<AuthSettingsScreen> {
           const SheetTitle('Metode kunci', subtitle: 'Dipakai untuk membuka GroU; biometrik bisa ditambahkan di atasnya'),
           const SizedBox(height: 16),
           for (final m in LockMethod.values) ...[
-            _ChoiceRow(
+            ChoiceRow(
               label: m.label,
               sub: m.description,
               icon: m == LockMethod.pin ? LucideIcons.rectangleEllipsis : LucideIcons.grip,
@@ -124,7 +125,7 @@ class _AuthSettingsScreenState extends State<AuthSettingsScreen> {
         children: [
           const SectionLabel('KUNCI APLIKASI'),
           for (final s in LockScope.values) ...[
-            _ChoiceRow(
+            ChoiceRow(
               label: s.label,
               sub: s.description,
               selected: scope == s,
@@ -137,7 +138,7 @@ class _AuthSettingsScreenState extends State<AuthSettingsScreen> {
                 child: Column(
                   children: [
                     for (final a in LockArea.values)
-                      _ChoiceRow(
+                      ChoiceRow(
                         label: a.label,
                         selected: lock.areas.contains(a),
                         radio: false,
@@ -151,21 +152,21 @@ class _AuthSettingsScreenState extends State<AuthSettingsScreen> {
           ],
           const SizedBox(height: 14),
           const SectionLabel('METODE'),
-          _ChoiceRow(
+          ChoiceRow(
             label: 'Ubah metode',
             sub: 'Sekarang: ${lock.method.label}',
             icon: lock.method == LockMethod.pin ? LucideIcons.rectangleEllipsis : LucideIcons.grip,
             onTap: _changeMethod,
           ),
           const SizedBox(height: 8),
-          _ChoiceRow(
+          ChoiceRow(
             label: '${lock.hasSecret ? 'Ubah' : 'Buat'} ${lock.method.noun}',
             sub: '${lock.method.description} · selalu bisa dipakai, juga saat biometrik gagal',
             icon: LucideIcons.keyRound,
             onTap: _changeSecret,
           ),
           const SizedBox(height: 8),
-          _ChoiceRow(
+          ChoiceRow(
             label: 'Biometrik',
             sub: switch (_biometricAvailable) {
               null => 'Memeriksa sensor…',
@@ -183,120 +184,6 @@ class _AuthSettingsScreenState extends State<AuthSettingsScreen> {
             'di perangkat tanpa enkripsi.',
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _ChoiceRow extends StatelessWidget {
-  final String label;
-  final String? sub;
-  final IconData? icon;
-  final bool? selected;
-  final bool radio;
-  final bool dense;
-  final bool? toggle;
-  final VoidCallback? onTap;
-
-  const _ChoiceRow({
-    required this.label,
-    this.sub,
-    this.icon,
-    this.selected,
-    this.radio = true,
-    this.dense = false,
-    this.toggle,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final c = AppColors.of(context);
-    final disabled = onTap == null;
-    final on = selected ?? false;
-    return Opacity(
-      opacity: disabled ? 0.55 : 1,
-      child: GestureDetector(
-        onTap: onTap,
-        behavior: HitTestBehavior.opaque,
-        child: Container(
-          margin: dense ? const EdgeInsets.only(top: 6) : EdgeInsets.zero,
-          padding: EdgeInsets.symmetric(horizontal: 16, vertical: dense ? 11 : 14),
-          decoration: BoxDecoration(
-            color: on && !dense ? c.cardWarm : c.card,
-            border: Border.all(color: on && !dense ? c.yellowBorder2 : c.line, width: 1.5),
-            borderRadius: BorderRadius.circular(dense ? 14 : 18),
-          ),
-          child: Row(
-            children: [
-              if (icon != null) ...[
-                Icon(icon, size: 19, color: c.inkMuted3),
-                const SizedBox(width: 12),
-              ],
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(label, style: TextStyle(fontSize: dense ? 13.5 : 14, fontWeight: FontWeight.w700, letterSpacing: -0.2, color: c.ink)),
-                    if (sub != null) ...[
-                      const SizedBox(height: 3),
-                      Text(sub!, style: TextStyle(fontFamily: AppFonts.subtitle, fontSize: 11.5, fontWeight: FontWeight.w600, color: c.inkMuted, height: 1.35)),
-                    ],
-                  ],
-                ),
-              ),
-              const SizedBox(width: 10),
-              if (toggle != null)
-                _Switch(on: toggle!)
-              else if (selected != null)
-                Container(
-                  width: 20,
-                  height: 20,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    shape: radio ? BoxShape.circle : BoxShape.rectangle,
-                    borderRadius: radio ? null : BorderRadius.circular(6),
-                    color: !radio && on ? c.orange : null,
-                    border: Border.all(color: on ? (radio ? c.ink : c.orange) : c.lineSoft, width: 2),
-                  ),
-                  child: !on
-                      ? null
-                      : radio
-                          ? Container(width: 10, height: 10, decoration: BoxDecoration(shape: BoxShape.circle, color: c.ink))
-                          : const Icon(LucideIcons.check, size: 13, color: Colors.white),
-                )
-              else
-                Icon(LucideIcons.chevronRight, size: 18, color: c.inkMuted2),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _Switch extends StatelessWidget {
-  final bool on;
-  const _Switch({required this.on});
-
-  @override
-  Widget build(BuildContext context) {
-    final c = AppColors.of(context);
-    return AnimatedContainer(
-      duration: const Duration(milliseconds: 200),
-      width: 42,
-      height: 25,
-      padding: const EdgeInsets.all(3),
-      alignment: on ? Alignment.centerRight : Alignment.centerLeft,
-      decoration: BoxDecoration(color: on ? c.orange : c.cancelledDot, borderRadius: BorderRadius.circular(99)),
-      child: Container(
-        width: 19,
-        height: 19,
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          color: Colors.white,
-          boxShadow: [BoxShadow(color: c.shadow.withValues(alpha: 0.22), blurRadius: 3, offset: const Offset(0, 1))],
-        ),
       ),
     );
   }

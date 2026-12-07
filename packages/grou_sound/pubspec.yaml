@@ -1,0 +1,19 @@
+name: grou_sound
+description: Nada dering notifikasi GroU (pemilih nada sistem, impor file audio ke MediaStore, pratinjau). Plugin lokal, hanya Android.
+version: 0.1.0
+publish_to: 'none'
+
+environment:
+  sdk: '>=3.0.0 <4.0.0'
+  flutter: '>=3.3.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+flutter:
+  plugin:
+    platforms:
+      android:
+        package: id.grou.grou_sound
+        pluginClass: GrouSoundPlugin
