@@ -58,11 +58,6 @@ class ActivityTile extends StatelessWidget {
     final isCancelled = log?.status == LogStatus.cancelled;
     final hasStatus = log != null;
 
-    final accent = isLate
-        ? c.orange
-        : isDone
-            ? c.yellow
-            : c.cancelledDot;
     final dotColor = isCancelled
         ? c.cancelledDot
         : isLate
@@ -86,15 +81,13 @@ class ActivityTile extends StatelessWidget {
             ? c.cardCancelled
             : c.card;
 
-    // Hanya status terlambat dan dibatalkan yang memakai lingkaran statis;
-    // "selesai" punya urutan animasinya sendiri.
-    final statusBg = isLate ? accent : c.card;
-    final statusInk = isLate ? Colors.white : c.iconFaint;
-    final IconData? statusIcon = isLate
-        ? LucideIcons.clock
+    final mark = isLate
+        ? StatusMark.late
         : isCancelled
-            ? LucideIcons.x
-            : null;
+            ? StatusMark.cancelled
+            : isDone
+                ? StatusMark.check
+                : null;
 
     final statusText = isLate
         ? 'Selesai di luar toleransi $toleranceMinutes mnt'
@@ -242,23 +235,23 @@ class ActivityTile extends StatelessWidget {
                           child: SizedBox(
                             width: 34,
                             height: 34,
-                            // Jalur "belum ditandai ↔ selesai" memakai widget
-                            // yang sama supaya urutan animasinya ikut berjalan
-                            // saat statusnya berubah.
-                            child: isLate || isCancelled
-                                ? _StatusCircle(
-                                    icon: statusIcon,
-                                    background: statusBg,
-                                    border: accent,
-                                    iconColor: statusInk,
-                                  )
-                                : AnimatedCheckCircle(
-                                    checked: isDone,
-                                    accent: c.yellow,
-                                    idleBorder: c.cancelledDot,
-                                    background: c.card,
-                                    checkColor: Colors.white,
-                                  ),
+                            // Satu widget untuk semua status, supaya urutan
+                            // animasinya (sapu, isi, gores tanda) ikut berjalan
+                            // setiap kali statusnya berubah.
+                            child: AnimatedStatusCircle(
+                              mark: mark,
+                              idleBorder: c.cancelledDot,
+                              background: c.card,
+                              styleOf: (m) => switch (m) {
+                                StatusMark.check => StatusMarkStyle(ring: c.yellow, fill: c.yellow, ink: Colors.white),
+                                StatusMark.late => StatusMarkStyle(ring: c.orange, fill: c.orange, ink: Colors.white),
+                                // Dibatalkan tanpa isian: silang di lingkaran
+                                // kosong. Cincinnya sewarna silang, sedikit
+                                // lebih gelap dari cincin kosong, supaya
+                                // sapuannya terlihat.
+                                StatusMark.cancelled => StatusMarkStyle(ring: c.iconFaint, fill: c.card, ink: c.iconFaint),
+                              },
+                            ),
                           ),
                         ),
                       ],
@@ -363,47 +356,5 @@ class ActivityTile extends StatelessWidget {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(content: Text(message)));
-  }
-}
-
-/// Lingkaran status untuk terlambat dan dibatalkan — tanpa urutan animasi,
-/// hanya ikonnya yang muncul dengan sedikit melambung.
-class _StatusCircle extends StatelessWidget {
-  final IconData? icon;
-  final Color background;
-  final Color border;
-  final Color iconColor;
-
-  const _StatusCircle({
-    required this.icon,
-    required this.background,
-    required this.border,
-    required this.iconColor,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return AnimatedContainer(
-      duration: const Duration(milliseconds: 240),
-      curve: Curves.easeOut,
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        color: background,
-        border: Border.all(color: border, width: 2),
-      ),
-      child: AnimatedSwitcher(
-        duration: const Duration(milliseconds: 280),
-        switchInCurve: Curves.easeOutBack,
-        switchOutCurve: Curves.easeIn,
-        transitionBuilder: (child, animation) => ScaleTransition(
-          scale: animation,
-          child: FadeTransition(opacity: animation, child: child),
-        ),
-        child: icon == null
-            ? const SizedBox.shrink(key: ValueKey('kosong'))
-            : Icon(icon, key: ValueKey(icon!.codePoint), size: 16, color: iconColor),
-      ),
-    );
   }
 }

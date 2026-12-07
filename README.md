@@ -87,10 +87,12 @@ Tampilan mengikuti desain "Daily Track" (handoff dari claude.ai/design); isi tem
   lonceng. Membatalkan kegiatan melewati pengingatnya untuk hari itu saja. Judul dan jam agenda
   tertaut otomatis mengikuti kegiatannya saat template diubah; bila kegiatannya dihapus dari
   template, agendanya tetap ada sebagai agenda biasa.
-- **Animasi centang** — cincin menyapu melingkar, lingkaran terisi, lalu centang digambar
-  (`lib/widgets/animated_check_circle.dart`). Irama dan proporsinya diambil dari aset animasi
+- **Animasi status** — selesai, terlambat, dan dibatalkan memakai urutan yang sama: cincin
+  menyapu melingkar, lingkaran terisi, lalu tandanya digambar goresan demi goresan (centang;
+  tanda seru untuk terlambat, garis lalu titiknya; silang untuk dibatalkan, dua goresan tanpa
+  isian) (`lib/widgets/animated_check_circle.dart`). Irama dan proporsinya diambil dari aset animasi
   yang disediakan, tapi digambar sebagai vektor agar transparan, tajam, dan ikut warna palet.
-- **Data lokal** — sqflite dengan skema v7: `daily_logs`, `app_settings`, `templates`,
+- **Data lokal** — sqflite dengan skema v8: `daily_logs`, `app_settings`, `templates`,
   `template_activities`, `day_assignments`, `agenda_items`, `agenda_occurrences`, `targets`,
   `target_entries`, `salary_changes`, `finance_entries`, `recurring_expenses`. Migrasi dari
   skema lama menjaga log yang sudah ada. Menyunting template mempertahankan id kegiatannya, jadi
