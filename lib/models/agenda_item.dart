@@ -49,6 +49,10 @@ class AgendaItem {
   /// Null berarti tanpa pengingat.
   final int? reminderMinutes;
 
+  /// Kegiatan Daftar Tugas asal agenda ini, bila dibuat lewat "Ingatkan".
+  /// Agenda tertaut diubah dan dihapus dari popup kegiatannya.
+  final int? activityId;
+
   AgendaItem({
     this.id = 0,
     required this.title,
@@ -60,6 +64,7 @@ class AgendaItem {
     this.repeatDays = const [],
     DateTime? repeatUntil,
     this.reminderMinutes,
+    this.activityId,
   })  : date = _dateOnly(date),
         repeatUntil = repeatUntil == null ? null : _dateOnly(repeatUntil);
 
@@ -120,6 +125,7 @@ class AgendaItem {
         'repeatDays': repeatDays.join(','),
         'repeatUntil': repeatUntil == null ? null : _key(repeatUntil!),
         'reminderMinutes': reminderMinutes,
+        'activityId': activityId,
       };
 
   factory AgendaItem.fromMap(Map<String, Object?> map) {
@@ -135,6 +141,7 @@ class AgendaItem {
       repeatDays: days.isEmpty ? const [] : days.split(',').map(int.parse).toList(),
       repeatUntil: map['repeatUntil'] == null ? null : DateTime.parse(map['repeatUntil'] as String),
       reminderMinutes: map['reminderMinutes'] as int?,
+      activityId: map['activityId'] as int?,
     );
   }
 }

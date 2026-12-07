@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 import '../db/database_helper.dart';
+import '../models/activity.dart';
 import '../models/agenda_item.dart';
 import '../services/notification_service.dart';
 import '../utils/app_time.dart';
@@ -79,6 +80,42 @@ class AgendaProvider extends ChangeNotifier {
     final done = isDoneOn(item, day);
     await _db.setAgendaOccurrence(item.id, AppTime.dateKey(day), done ? null : AgendaOccurrenceState.done);
     await load();
+  }
+
+  /// Agenda tertaut ke kegiatan [activityId] (dibuat lewat "Ingatkan").
+  AgendaItem? reminderFor(int activityId) => _items.where((i) => i.activityId == activityId).firstOrNull;
+
+  /// Membuat atau memperbarui agenda tertaut untuk [activity]: pengingat
+  /// [minutesBefore] menit sebelum mulai, sekali hari ini bila [days] kosong,
+  /// atau berulang tiap hari yang dipilih (1 = Senin … 7 = Minggu).
+  Future<void> setActivityReminder(Activity activity, {required int minutesBefore, required Set<int> days}) async {
+    final existing = reminderFor(activity.id);
+    final now = AppTime.now();
+    await save(AgendaItem(
+      id: existing?.id ?? 0,
+      title: activity.title,
+      date: DateTime(now.year, now.month, now.day),
+      startTime: activity.startTime,
+      endTime: activity.endTime,
+      repeat: days.isEmpty ? AgendaRepeat.none : AgendaRepeat.weekly,
+      repeatDays: days.toList()..sort(),
+      reminderMinutes: minutesBefore,
+      activityId: activity.id,
+    ));
+  }
+
+  Future<void> removeActivityReminder(int activityId) async {
+    final existing = reminderFor(activityId);
+    if (existing != null) await delete(existing);
+  }
+
+  /// Kegiatan yang dibatalkan hari ini tidak perlu diingatkan lagi: agenda
+  /// tertautnya dilewati untuk hari ini saja.
+  Future<void> skipActivityToday(int activityId) async {
+    final existing = reminderFor(activityId);
+    final now = AppTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    if (existing != null && existing.occursOn(today)) await skipOn(existing, today);
   }
 
   /// Meminta izin notifikasi sebelum menyimpan agenda berpengingat.

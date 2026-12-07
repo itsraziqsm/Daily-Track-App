@@ -2,9 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
+import '../models/activity.dart';
+import '../providers/agenda_provider.dart';
 import '../providers/schedule_provider.dart';
 import '../theme/app_theme.dart';
 import '../utils/app_time.dart';
+import '../widgets/activity_action_sheet.dart';
 import '../widgets/activity_tile.dart';
 import '../widgets/skip_reason_dialog.dart';
 
@@ -16,6 +19,7 @@ class HomeTab extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = AppColors.of(context);
     final provider = context.watch<ScheduleProvider>();
+    final agenda = context.watch<AgendaProvider>();
     final activities = provider.activities;
     final allSet = activities.isNotEmpty && activities.every((a) => provider.todayLogs.containsKey(a.id));
 
@@ -58,14 +62,18 @@ class HomeTab extends StatelessWidget {
                   isLast: i == activities.length - 1,
                   toleranceMinutes: provider.toleranceMinutes,
                   onCheck: () => provider.toggle(activities[i]),
-                  onCancel: () async {
-                    final reason = await showSkipReasonDialog(
+                  onCancel: () => _cancel(context, activities[i]),
+                  reminderLabel: switch (activeReminderToday(agenda, activities[i])?.reminderMinutes) {
+                    final m? => reminderLeadLabel(m),
+                    null => null,
+                  },
+                  onHold: () async {
+                    final result = await showActivityHoldSheet(
                       context,
-                      '${activities[i].startTime} · ${activities[i].title}',
+                      activities[i],
+                      cancelBlocked: provider.isLocked(activities[i]) ? 'Catatan hari ini sudah final' : null,
                     );
-                    if (reason != null) {
-                      await provider.markCancelled(activities[i], reason);
-                    }
+                    if (result == ActivityHoldResult.cancel && context.mounted) await _cancel(context, activities[i]);
                   },
                 ),
               if (allSet)
@@ -87,6 +95,16 @@ class HomeTab extends StatelessWidget {
         ),
       ],
     );
+  }
+
+  /// Batalkan: minta alasan, lalu lewati pengingat tertautnya hari ini.
+  static Future<void> _cancel(BuildContext context, Activity activity) async {
+    final provider = context.read<ScheduleProvider>();
+    final agenda = context.read<AgendaProvider>();
+    final reason = await showSkipReasonDialog(context, '${activity.startTime} · ${activity.title}');
+    if (reason == null) return;
+    await provider.markCancelled(activity, reason);
+    await agenda.skipActivityToday(activity.id);
   }
 }
 

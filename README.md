@@ -75,8 +75,14 @@ Tampilan mengikuti desain "Daily Track" (handoff dari claude.ai/design); isi tem
   berstatus *terlambat* langsung final (tanpa ini, mencabut centang lalu menandai ulang akan
   menghapus keterlambatannya); dan catatan yang sudah lewat jendela toleransi dari akhir rentang juga
   terkunci. Ketukan yang terblokir menjelaskan alasannya lewat snackbar.
-- **Batalkan lebih awal** — tahan (long-press) kartu mana pun yang belum terkunci untuk membuka
-  sheet alasan, termasuk kegiatan yang belum dimulai.
+- **Tahan kartu: Batalkan / Ingatkan** — tahan (long-press) kartu kegiatan mana pun.
+  **Batalkan** membuka sheet alasan (selama catatannya belum terkunci), termasuk kegiatan yang
+  belum dimulai. **Ingatkan** memasang pengingat n menit sebelum mulai (5/10/15/30 mnt, 1 jam,
+  atau angka sendiri), bawaannya sekali untuk hari ini; pilih hari Sen–Min di popup yang sama
+  supaya berulang. Kegiatannya otomatis masuk Agenda sebagai agenda tertaut (ikon daftar
+  tugas di kartunya), memakai nada dering dan sakelar notifikasi agenda; bila notifikasi mati,
+  popup menawarkan untuk menyalakannya. Kartu yang punya pengingat hari ini menampilkan ikon
+  lonceng. Membatalkan kegiatan melewati pengingatnya untuk hari itu saja.
 - **Animasi centang** — cincin menyapu melingkar, lingkaran terisi, lalu centang digambar
   (`lib/widgets/animated_check_circle.dart`). Irama dan proporsinya diambil dari aset animasi
   yang disediakan, tapi digambar sebagai vektor agar transparan, tajam, dan ikut warna palet.

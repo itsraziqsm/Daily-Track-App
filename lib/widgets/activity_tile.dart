@@ -28,6 +28,13 @@ class ActivityTile extends StatelessWidget {
   final VoidCallback onCheck;
   final VoidCallback onCancel;
 
+  /// Kartu ditahan: popup Batalkan / Ingatkan.
+  final VoidCallback onHold;
+
+  /// Keterangan pengingat yang berlaku hari ini, mis. "10 mnt"; null bila
+  /// tidak ada.
+  final String? reminderLabel;
+
   const ActivityTile({
     super.key,
     required this.activity,
@@ -39,6 +46,8 @@ class ActivityTile extends StatelessWidget {
     required this.toleranceMinutes,
     required this.onCheck,
     required this.onCancel,
+    required this.onHold,
+    this.reminderLabel,
   });
 
   @override
@@ -155,15 +164,11 @@ class ActivityTile extends StatelessWidget {
             child: Padding(
               padding: const EdgeInsets.only(bottom: 12),
               child: GestureDetector(
-                // Tahan kartu untuk membatalkan, termasuk sebelum kegiatannya
-                // dimulai.
+                // Tahan kartu untuk membatalkan atau memasang pengingat,
+                // termasuk sebelum kegiatannya dimulai.
                 onLongPress: () {
-                  if (isLocked) {
-                    _explainBlocked(context);
-                    return;
-                  }
                   HapticFeedback.mediumImpact();
-                  onCancel();
+                  onHold();
                 },
                 child: AnimatedContainer(
                 duration: const Duration(milliseconds: 250),
@@ -195,14 +200,31 @@ class ActivityTile extends StatelessWidget {
                                 ),
                               ),
                               const SizedBox(height: 3),
-                              Text(
-                                metaText,
-                                style: TextStyle(
-                                  fontFamily: AppFonts.subtitle,
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w600,
-                                  color: isLate ? c.orange : c.inkMuted,
-                                ),
+                              Row(
+                                children: [
+                                  Flexible(
+                                    child: Text(
+                                      metaText,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        fontFamily: AppFonts.subtitle,
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.w600,
+                                        color: isLate ? c.orange : c.inkMuted,
+                                      ),
+                                    ),
+                                  ),
+                                  if (reminderLabel != null) ...[
+                                    const SizedBox(width: 7),
+                                    Icon(LucideIcons.bellRing, size: 11, color: c.orangeChipInk),
+                                    const SizedBox(width: 3),
+                                    Text(
+                                      reminderLabel!,
+                                      style: TextStyle(fontFamily: AppFonts.subtitle, fontSize: 11, fontWeight: FontWeight.w700, color: c.orangeChipInk),
+                                    ),
+                                  ],
+                                ],
                               ),
                             ],
                           ),
@@ -337,7 +359,7 @@ class ActivityTile extends StatelessWidget {
   void _explainBlocked(BuildContext context) {
     final message = isLocked
         ? 'Catatan ini sudah final dan tidak bisa diubah.'
-        : 'Kegiatan belum dimulai. Tahan kartu untuk membatalkannya lebih awal.';
+        : 'Kegiatan belum dimulai. Tahan kartu untuk membatalkan atau memasang pengingat.';
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(content: Text(message)));

@@ -17,6 +17,7 @@ import 'package:grou/models/finance.dart';
 import 'package:grou/providers/finance_provider.dart';
 import 'package:grou/screens/finance_tab.dart';
 import 'package:grou/screens/wallet_screen.dart';
+import 'package:grou/widgets/activity_tile.dart';
 import 'package:grou/widgets/finance_sheets.dart';
 import 'package:grou/widgets/lock_screen.dart';
 import 'package:grou/models/target.dart';
@@ -29,6 +30,7 @@ import 'package:grou/models/notification_sound.dart';
 import 'package:grou/screens/cancellation_log_screen.dart';
 import 'package:grou/screens/manage_templates_screen.dart';
 import 'package:grou/screens/notification_feed_screen.dart';
+import 'package:grou/screens/agenda_tab.dart';
 import 'package:grou/screens/auth_settings_screen.dart';
 import 'package:grou/screens/settings_screen.dart';
 import 'package:grou/services/app_lock.dart';
@@ -41,6 +43,7 @@ import 'package:grou/widgets/target_sheets.dart';
 import 'package:grou/screens/template_editor_screen.dart';
 import 'package:grou/theme/app_theme.dart';
 import 'package:grou/utils/app_time.dart';
+import 'package:grou/widgets/sheet_parts.dart';
 import 'package:grou/widgets/skip_reason_dialog.dart';
 import 'package:grou/widgets/theme_mode_sheet.dart';
 import 'package:intl/date_symbol_data_local.dart';
@@ -298,9 +301,40 @@ void main() {
       }
 
       await shot('1_hari_ini');
+      // Tahan kartu kegiatan: Batalkan / Ingatkan. Ingatkan dengan hari
+      // dipilih, supaya hasilnya tidak bergantung pada jam test berjalan.
+      final firstTile = find.byType(ActivityTile).first;
+      final firstTitle = tester.widget<ActivityTile>(firstTile).activity.title;
+      await tester.longPress(firstTile);
+      await shot('1b_tahan_kegiatan');
+      expect(find.text('Batalkan'), findsWidgets);
+      await tester.tap(find.text('Ingatkan'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(SheetChip, '15 mnt'));
+      for (final day in ['Sen', 'Rab', 'Jum']) {
+        final chip = find.widgetWithText(SheetChip, day);
+        // Database yang dipakai ulang mode gelap sudah berisi pengingat ini.
+        final selected = tester.widget<SheetChip>(chip).selected;
+        if (!selected) await tester.tap(chip);
+      }
+      await shot('1c_ingatkan');
+      await tester.tap(find.byType(SheetPrimaryButton));
+      await settleDatabase();
+      await tester.pumpAndSettle();
+      final linked = agenda.items.where((i) => i.activityId != null).single;
+      expect(linked.title, firstTitle);
+      expect(linked.reminderMinutes, 15);
+      expect(linked.repeatDays, [1, 3, 5]);
+      ScaffoldMessenger.of(navigatorKey.currentContext!).removeCurrentSnackBar();
+      await tester.pumpAndSettle();
       await tester.tap(find.byTooltip('Agenda'));
       await shot('2_agenda');
       expect(find.text('Rapat proyek'), findsOneWidget);
+      await tester.scrollUntilVisible(
+        find.text('Gym'),
+        200,
+        scrollable: find.descendant(of: find.byType(AgendaTab), matching: find.byType(Scrollable)).last,
+      );
       await tester.ensureVisible(find.text('Gym'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Gym'));

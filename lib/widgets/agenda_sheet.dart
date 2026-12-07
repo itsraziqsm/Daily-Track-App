@@ -136,6 +136,7 @@ class _AgendaSheetState extends State<_AgendaSheet> {
       repeatDays: _repeat == AgendaRepeat.weekly ? (_repeatDays.toList()..sort()) : const [],
       repeatUntil: _repeat == AgendaRepeat.none ? null : _until,
       reminderMinutes: _reminder,
+      activityId: _original?.activityId,
     );
     if (_reminder != null && !await agenda.ensureReminderPermission()) {
       messenger.showSnackBar(const SnackBar(

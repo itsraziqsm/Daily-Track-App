@@ -43,7 +43,7 @@ class DatabaseHelper {
     final path = pathOverride ?? join(await getDatabasesPath(), 'jadwal_harian.db');
     return openDatabase(
       path,
-      version: 7,
+      version: 8,
       onCreate: (db, version) async {
         await db.execute(_createLogs);
         await db.execute(_createSettings);
@@ -80,6 +80,14 @@ class DatabaseHelper {
         if (oldVersion >= 5 && oldVersion < 7) {
           await db.execute('ALTER TABLE targets ADD COLUMN purchasedAt TEXT');
           await db.execute('ALTER TABLE targets ADD COLUMN purchaseEntryId INTEGER');
+        }
+        // Agenda yang dibuat di v4–v7 belum punya tautan ke kegiatan.
+        // Dicek per kolom: aman juga untuk database yang tabelnya tidak lengkap.
+        if (oldVersion >= 4 && oldVersion < 8) {
+          final columns = await db.rawQuery('PRAGMA table_info(agenda_items)');
+          if (columns.isNotEmpty && !columns.any((c) => c['name'] == 'activityId')) {
+            await db.execute('ALTER TABLE agenda_items ADD COLUMN activityId INTEGER');
+          }
         }
       },
     );
@@ -142,7 +150,8 @@ class DatabaseHelper {
       repeat TEXT NOT NULL,
       repeatDays TEXT NOT NULL,
       repeatUntil TEXT,
-      reminderMinutes INTEGER
+      reminderMinutes INTEGER,
+      activityId INTEGER
     )
   ''';
 

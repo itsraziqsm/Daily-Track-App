@@ -1,5 +1,8 @@
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:grou/db/database_helper.dart';
+import 'package:grou/models/activity.dart';
 import 'package:grou/models/agenda_item.dart';
 import 'package:grou/providers/agenda_provider.dart';
 import 'package:grou/utils/app_time.dart';
@@ -145,5 +148,69 @@ void main() {
       expect(agenda.items, isEmpty);
       expect(await DatabaseHelper.instance.agendaOccurrences(), isEmpty);
     });
+
+    test('Ingatkan dari Daftar Tugas: agenda tertaut dibuat, diubah, dilewati, dihapus', () async {
+      const gym = Activity(id: 42, templateId: 1, startTime: '18.00', endTime: '19.30', title: 'Gym', category: 'Olahraga', sortOrder: 0);
+      final now = AppTime.now();
+      final today = DateTime(now.year, now.month, now.day);
+
+      await agenda.setActivityReminder(gym, minutesBefore: 10, days: {});
+      var item = agenda.reminderFor(42)!;
+      expect(item.title, 'Gym');
+      expect(item.timeLabel, '18.00–19.30');
+      expect(item.repeat, AgendaRepeat.none, reason: 'bawaan: sekali');
+      expect(item.date, today);
+      expect(item.reminderMinutes, 10);
+      expect(agenda.items, hasLength(1));
+
+      // Diubah lewat popup yang sama: agenda yang sama, bukan agenda baru.
+      await agenda.setActivityReminder(gym, minutesBefore: 30, days: {1, 3, 5});
+      item = agenda.reminderFor(42)!;
+      expect(agenda.items, hasLength(1));
+      expect(item.repeat, AgendaRepeat.weekly);
+      expect(item.repeatDays, [1, 3, 5]);
+      expect(item.reminderMinutes, 30);
+
+      // Tersimpan bersama tautannya.
+      final fresh = AgendaProvider();
+      await fresh.load();
+      expect(fresh.reminderFor(42)?.activityId, 42);
+
+      // Batal hari ini: kemunculan hari ini saja yang dilewati.
+      await agenda.setActivityReminder(gym, minutesBefore: 30, days: {1, 2, 3, 4, 5, 6, 7});
+      await agenda.skipActivityToday(42);
+      expect(agenda.itemsOn(today), isEmpty);
+      expect(agenda.itemsOn(today.add(const Duration(days: 1))), hasLength(1));
+
+      await agenda.removeActivityReminder(42);
+      expect(agenda.items, isEmpty);
+    });
+  });
+
+  test('migrasi v7 → v8 menambah kolom tautan kegiatan tanpa menghapus agenda', () async {
+    sqfliteFfiInit();
+    databaseFactory = databaseFactoryFfi;
+    final dir = await Directory.systemTemp.createTemp('grou_mig');
+    final path = '${dir.path}/v7.db';
+    final old = await databaseFactory.openDatabase(path, options: OpenDatabaseOptions(
+      version: 7,
+      onCreate: (db, _) => db.execute('''
+        CREATE TABLE agenda_items (
+          id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT NOT NULL, note TEXT, date TEXT NOT NULL,
+          startTime TEXT, endTime TEXT, repeat TEXT NOT NULL, repeatDays TEXT NOT NULL,
+          repeatUntil TEXT, reminderMinutes INTEGER)
+      '''),
+    ));
+    await old.insert('agenda_items', {'title': 'Lama', 'date': '2026-11-03', 'repeat': 'none', 'repeatDays': ''});
+    await old.close();
+
+    DatabaseHelper.pathOverride = path;
+    await DatabaseHelper.instance.resetForTest();
+    final items = await DatabaseHelper.instance.allAgendaItems();
+    expect(items.single.title, 'Lama');
+    expect(items.single.activityId, isNull);
+    DatabaseHelper.pathOverride = inMemoryDatabasePath;
+    await DatabaseHelper.instance.resetForTest();
+    await dir.delete(recursive: true);
   });
 }

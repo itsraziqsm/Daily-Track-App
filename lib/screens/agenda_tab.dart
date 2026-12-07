@@ -295,6 +295,14 @@ class _AgendaCard extends StatelessWidget {
                         const SizedBox(width: 5),
                         Icon(LucideIcons.repeat, size: 11, color: c.inkMuted2),
                       ],
+                      // Dibuat lewat "Ingatkan" di Daftar Tugas.
+                      if (item.activityId != null) ...[
+                        const SizedBox(width: 5),
+                        Semantics(
+                          label: 'Dari Daftar Tugas',
+                          child: Icon(LucideIcons.listTodo, size: 11, color: c.inkMuted2),
+                        ),
+                      ],
                     ],
                   ),
                   if (item.note != null) ...[
