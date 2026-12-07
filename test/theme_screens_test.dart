@@ -28,6 +28,7 @@ import 'package:grou/providers/sound_provider.dart';
 import 'package:grou/models/notification_prefs.dart';
 import 'package:grou/models/notification_sound.dart';
 import 'package:grou/screens/cancellation_log_screen.dart';
+import 'package:grou/screens/home_tab.dart';
 import 'package:grou/screens/manage_templates_screen.dart';
 import 'package:grou/screens/notification_feed_screen.dart';
 import 'package:grou/screens/agenda_tab.dart';
@@ -301,6 +302,13 @@ void main() {
       }
 
       await shot('1_hari_ini');
+      // Tergulung: header menyisakan bar progres kaca; kegiatan lewat di
+      // belakangnya sampai batas app bar.
+      final homeScroll = find.descendant(of: find.byType(HomeTab), matching: find.byType(Scrollable)).first;
+      await tester.drag(homeScroll, const Offset(0, -520));
+      await shot('1a_hari_ini_tergulung');
+      await tester.drag(homeScroll, const Offset(0, 2000));
+      await tester.pumpAndSettle();
       // Tahan kartu kegiatan: Batalkan / Ingatkan. Ingatkan dengan hari
       // dipilih, supaya hasilnya tidak bergantung pada jam test berjalan.
       final firstTile = find.byType(ActivityTile).first;

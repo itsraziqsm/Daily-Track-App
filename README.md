@@ -8,7 +8,9 @@ Tampilan mengikuti desain "Daily Track" (handoff dari claude.ai/design); isi tem
 
 - **Hari Ini** — timeline vertikal dari template yang berlaku untuk hari itu. Headernya menempel
   (`SliverPersistentHeader`): saat daftar digulung, tanggal dan chip hari beruntun melipat hingga
-  tersisa kartu progresnya saja, dan kegiatan lewat di belakangnya dengan bayangan tipis.
+  tersisa bar progresnya saja. Latar header ikut memudar dan bar progres menjadi kaca buram semi
+  transparan, jadi kegiatan terlihat lewat di belakang dan di sekelilingnya, dan baru hilang di
+  batas app bar (lonceng notifikasi dan pengaturan).
 - **Autentikasi** — Pengaturan → Keamanan → Autentikasi. Bawaannya tidak ada kunci; bisa dipilih
   **Semua** (layar kunci tiap aplikasi dibuka) atau **Pilih bagian** (Keuangan, Dompet Saya,
   Target, Agenda — boleh lebih dari satu). **Metode**: PIN 6 digit atau **pola** (sambungkan minimal

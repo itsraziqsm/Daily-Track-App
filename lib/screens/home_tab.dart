@@ -1,3 +1,5 @@
+import 'dart:ui' show ImageFilter;
+
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
@@ -160,40 +162,33 @@ class _HeaderDelegate extends SliverPersistentHeaderDelegate {
     // Harus mengisi persis tinggi yang diberikan sliver. Kalau isinya menghitung
     // tingginya sendiri, selisih pembulatan sekecil apa pun membuat paintExtent
     // dan layoutExtent tidak sama, dan Flutter menolak geometrinya.
+    //
+    // Latar header memudar selama melipat, jadi saat tergulung penuh yang
+    // tersisa hanya bar progres semi transparan: kegiatan lewat di belakang
+    // dan di sekelilingnya, dan baru hilang di batas app bar (lonceng dan
+    // pengaturan), tempat viewport memotongnya. Tanpa latar, celah di
+    // sekitar bar juga tidak menahan ketukan ke kartu di bawahnya.
     return SizedBox.expand(
-      child: ClipRect(
-        child: Container(
-          decoration: BoxDecoration(
-            color: c.bg,
-            boxShadow: t > 0.02
-                ? [
-                    BoxShadow(
-                      color: c.shadow.withValues(alpha: (c.isDark ? 0.35 : 0.07) * t),
-                      blurRadius: 12,
-                      offset: const Offset(0, 4),
-                    ),
-                  ]
-                : null,
-          ),
-          padding: const EdgeInsets.fromLTRB(22, _padTop, 22, _padBottom),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              ClipRect(
-                child: Align(
-                  alignment: Alignment.topCenter,
-                  heightFactor: expanded,
-                  child: Opacity(
-                    opacity: expanded,
-                    child: SizedBox(height: _titleBlock, child: _titleRow(c)),
-                  ),
+      child: Container(
+        decoration: t >= 1 ? null : BoxDecoration(color: c.bg.withValues(alpha: 1 - t)),
+        padding: const EdgeInsets.fromLTRB(22, _padTop, 22, _padBottom),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            ClipRect(
+              child: Align(
+                alignment: Alignment.topCenter,
+                heightFactor: expanded,
+                child: Opacity(
+                  opacity: expanded,
+                  child: SizedBox(height: _titleBlock, child: _titleRow(c)),
                 ),
               ),
-              SizedBox(height: _gap * expanded),
-              _progressCard(c, t),
-            ],
-          ),
+            ),
+            SizedBox(height: _gap * expanded),
+            _progressCard(c, t),
+          ],
         ),
       ),
     );
@@ -267,15 +262,17 @@ class _HeaderDelegate extends SliverPersistentHeaderDelegate {
 
   Widget _progressCard(AppColors c, double t) {
     final expanded = 1 - t;
-    return Container(
+    final radius = BorderRadius.circular(20);
+    // Makin tergulung, makin bening: kegiatan di belakangnya tampil buram.
+    final card = Container(
       padding: EdgeInsets.symmetric(
         horizontal: 18,
         vertical: _cardPadMax - (_cardPadMax - _cardPadMin) * t,
       ),
       decoration: BoxDecoration(
-        color: c.yellowBg,
-        border: Border.all(color: c.yellowBorder, width: 1.5),
-        borderRadius: BorderRadius.circular(20),
+        color: c.yellowBg.withValues(alpha: 1 - (c.isDark ? 0.3 : 0.28) * t),
+        border: Border.all(color: c.yellowBorder.withValues(alpha: 1 - 0.3 * t), width: 1.5),
+        borderRadius: radius,
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -340,6 +337,16 @@ class _HeaderDelegate extends SliverPersistentHeaderDelegate {
             ),
           ),
         ],
+      ),
+    );
+    if (t <= 0) return card;
+    // Tanpa bayangan: di balik kartu yang bening, bayangan ikut terlihat
+    // sebagai noda abu-abu. Buram dan garis tepinya sudah cukup memisahkan.
+    return ClipRRect(
+      borderRadius: radius,
+      child: BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: 14 * t, sigmaY: 14 * t),
+        child: card,
       ),
     );
   }
