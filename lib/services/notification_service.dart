@@ -45,6 +45,7 @@ class NotificationService {
   static const _morningId = 10;
   static const _nightId = 11;
   static const _agendaIdBase = 100000;
+  static const _spendingAlertId = 20;
 
   /// Alarm presis dipakai selama sistem mengizinkan. Pengingat "10 menit
   /// sebelum mulai" kehilangan gunanya kalau digeser Doze berjam-jam, jadi
@@ -116,18 +117,27 @@ class NotificationService {
   // bersama: menjadwal ulang berarti membatalkan semua, jadi menjadwalkan satu
   // sumber saja akan menghapus pengingat sumber lainnya.
   _ActivityReminders? _activityConfig;
+
+  /// Sakelar utama dan sakelar agenda dari Pengaturan; ikut dikirim lewat
+  /// [reschedule].
+  bool _enabled = true;
+  bool _agendaEnabled = true;
   List<AgendaReminder> _agendaReminders = const [];
   Future<void> _pending = Future.value();
 
   /// Menjadwal ulang pengingat kegiatan sesuai template hari ini dan
   /// preferensi. Dipanggil setiap kali template, zona waktu, atau toggle berubah.
   Future<void> reschedule({
+    required bool enabled,
+    required bool agenda,
     required List<Activity> activities,
     required bool eachActivity,
     required bool morningSummary,
     required bool nightSummary,
     required int minutesBefore,
   }) {
+    _enabled = enabled;
+    _agendaEnabled = agenda;
     _activityConfig = _ActivityReminders(activities, eachActivity, morningSummary, nightSummary, minutesBefore);
     return _rescheduleAll();
   }
@@ -154,9 +164,10 @@ class NotificationService {
     if (!_ready) return;
     _exactAlarms = true;
     await _plugin.cancelAll();
+    if (!_enabled) return;
 
     final nowUtc = DateTime.now().toUtc();
-    for (final (i, r) in _agendaReminders.indexed) {
+    for (final (i, r) in _agendaEnabled ? _agendaReminders.indexed : const <(int, AgendaReminder)>[]) {
       if (!r.at.isAfter(nowUtc)) continue;
       await _schedule(
         id: _agendaIdBase + i,
@@ -201,6 +212,18 @@ class NotificationService {
         body: 'Cek rekap hari ini dan catat kegiatan yang batal.',
         minutesOfDay: 21 * 60 + 30,
       );
+    }
+  }
+
+  /// Peringatan pengeluaran, tampil seketika.
+  Future<void> showSpendingAlert(String title, String body) async {
+    if (!isSupported) return;
+    await init();
+    if (!_ready) return;
+    try {
+      await _plugin.show(_spendingAlertId, title, body, _details);
+    } catch (e) {
+      debugPrint('Gagal menampilkan peringatan pengeluaran: $e');
     }
   }
 

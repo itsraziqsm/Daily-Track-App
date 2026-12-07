@@ -6,6 +6,7 @@ import '../services/app_lock.dart';
 import '../theme/app_theme.dart';
 import '../widgets/lock_screen.dart';
 import '../widgets/section_parts.dart';
+import '../widgets/sheet_parts.dart';
 
 /// Halaman "Autentikasi" (Pengaturan → Keamanan): bagian mana yang dikunci,
 /// kode, dan biometrik.
@@ -27,12 +28,14 @@ class _AuthSettingsScreenState extends State<AuthSettingsScreen> {
     });
   }
 
-  /// Mengubah cakupan. Mengaktifkan kunci untuk pertama kali meminta kode
-  /// dibuat dulu; bila dibatalkan, cakupan tidak berubah.
+  /// Mengubah cakupan. Mengaktifkan kunci untuk pertama kali meminta metode
+  /// dipilih dan kode/pola dibuat dulu; bila dibatalkan, cakupan tidak
+  /// berubah.
   Future<void> _setScope(LockScope scope) async {
     final lock = context.read<AppLock>();
-    if (scope != LockScope.none && !lock.hasPin) {
-      if (!await showCreatePinScreen(context)) return;
+    if (scope != LockScope.none && !lock.hasSecret) {
+      final method = await _pickMethod(lock.method);
+      if (method == null || !mounted || !await showCreateSecretScreen(context, method)) return;
     }
     if (scope == LockScope.selected && lock.areas.isEmpty) await lock.setAreas(LockArea.values.toSet());
     await lock.setScope(scope);
@@ -47,11 +50,53 @@ class _AuthSettingsScreenState extends State<AuthSettingsScreen> {
     if (areas.isEmpty) await lock.setScope(LockScope.none);
   }
 
-  Future<void> _changePin() async {
+  /// Mengganti kode/pola dengan metode yang sama, atau dengan [method] lain.
+  /// Kode/pola lama harus dimasukkan dulu.
+  Future<void> _changeSecret([LockMethod? method]) async {
     final lock = context.read<AppLock>();
-    if (lock.hasPin && !await showUnlockScreen(context, reason: 'Masukkan kode lama dulu')) return;
+    final target = method ?? lock.method;
+    if (lock.hasSecret && !await showUnlockScreen(context, reason: 'Masukkan ${lock.method.noun} lama dulu')) return;
     if (!mounted) return;
-    await showCreatePinScreen(context, title: lock.hasPin ? 'Kode baru' : 'Buat kode baru');
+    await showCreateSecretScreen(
+      context,
+      target,
+      title: switch (target) {
+        LockMethod.pin => lock.hasSecret ? 'Kode baru' : 'Buat kode baru',
+        LockMethod.pattern => lock.hasSecret ? 'Pola baru' : 'Buat pola baru',
+      },
+    );
+  }
+
+  Future<void> _changeMethod() async {
+    final lock = context.read<AppLock>();
+    final method = await _pickMethod(lock.method);
+    if (method == null || (method == lock.method && lock.hasSecret)) return;
+    await _changeSecret(method);
+  }
+
+  /// Sheet pilihan metode kunci; null bila ditutup.
+  Future<LockMethod?> _pickMethod(LockMethod current) {
+    return showModalBottomSheet<LockMethod>(
+      context: context,
+      backgroundColor: Colors.transparent,
+      isScrollControlled: true,
+      builder: (context) => SheetScaffold(
+        children: [
+          const SheetTitle('Metode kunci', subtitle: 'Dipakai untuk membuka GroU; biometrik bisa ditambahkan di atasnya'),
+          const SizedBox(height: 16),
+          for (final m in LockMethod.values) ...[
+            _ChoiceRow(
+              label: m.label,
+              sub: m.description,
+              icon: m == LockMethod.pin ? LucideIcons.rectangleEllipsis : LucideIcons.grip,
+              selected: m == current,
+              onTap: () => Navigator.of(context).pop(m),
+            ),
+            const SizedBox(height: 9),
+          ],
+        ],
+      ),
+    );
   }
 
   Future<void> _toggleBiometric(bool on) async {
@@ -64,7 +109,7 @@ class _AuthSettingsScreenState extends State<AuthSettingsScreen> {
   Widget build(BuildContext context) {
     final c = AppColors.of(context);
     final lock = context.watch<AppLock>();
-    final scope = lock.hasPin ? lock.scope : LockScope.none;
+    final scope = lock.hasSecret ? lock.scope : LockScope.none;
 
     return Scaffold(
       backgroundColor: c.bg,
@@ -107,10 +152,17 @@ class _AuthSettingsScreenState extends State<AuthSettingsScreen> {
           const SizedBox(height: 14),
           const SectionLabel('METODE'),
           _ChoiceRow(
-            label: lock.hasPin ? 'Ubah kode' : 'Buat kode',
-            sub: '${AppLock.pinLength} digit angka · selalu bisa dipakai, juga saat biometrik gagal',
+            label: 'Ubah metode',
+            sub: 'Sekarang: ${lock.method.label}',
+            icon: lock.method == LockMethod.pin ? LucideIcons.rectangleEllipsis : LucideIcons.grip,
+            onTap: _changeMethod,
+          ),
+          const SizedBox(height: 8),
+          _ChoiceRow(
+            label: '${lock.hasSecret ? 'Ubah' : 'Buat'} ${lock.method.noun}',
+            sub: '${lock.method.description} · selalu bisa dipakai, juga saat biometrik gagal',
             icon: LucideIcons.keyRound,
-            onTap: _changePin,
+            onTap: _changeSecret,
           ),
           const SizedBox(height: 8),
           _ChoiceRow(
@@ -118,11 +170,11 @@ class _AuthSettingsScreenState extends State<AuthSettingsScreen> {
             sub: switch (_biometricAvailable) {
               null => 'Memeriksa sensor…',
               false => 'Tidak tersedia: perangkat tanpa sensor, atau belum ada sidik jari/wajah terdaftar',
-              true => lock.hasPin ? 'Sidik jari atau wajah, dengan kode sebagai cadangan' : 'Buat kode dulu sebagai cadangan',
+              true => lock.hasSecret ? 'Sidik jari atau wajah, dengan ${lock.method.noun} sebagai cadangan' : 'Buat kode atau pola dulu sebagai cadangan',
             },
             icon: LucideIcons.fingerprint,
             toggle: lock.biometricEnabled,
-            onTap: _biometricAvailable == true && lock.hasPin ? () => _toggleBiometric(!lock.biometricEnabled) : null,
+            onTap: _biometricAvailable == true && lock.hasSecret ? () => _toggleBiometric(!lock.biometricEnabled) : null,
           ),
           const SizedBox(height: 20),
           SectionHint(

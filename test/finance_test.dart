@@ -144,6 +144,47 @@ void main() {
       expect(finance.monthsUntil(25000000), 5);
     });
 
+    test('pengingat pengeluaran: sekali sebulan saat mencapai 70% pemasukan', () async {
+      final sent = <String>[];
+      finance.notify = (title, body) async => sent.add(title);
+      now = DateTime(2026, 9, 2);
+      await finance.setSalary(5000000);
+      await expense(DateTime(2026, 9, 2), 3400000, 'Belanja');
+      expect(sent, isEmpty, reason: '68% belum mencapai 70%');
+
+      await expense(DateTime(2026, 9, 3), 100000, 'Makan & minum');
+      expect(sent, ['Pengeluaran sudah 70% dari pemasukan']);
+
+      await expense(DateTime(2026, 9, 4), 500000, 'Makan & minum');
+      await finance.load();
+      expect(sent, hasLength(1), reason: 'tidak diulang di bulan yang sama');
+
+      now = DateTime(2026, 10, 2);
+      await expense(DateTime(2026, 10, 2), 4000000, 'Belanja');
+      expect(sent, hasLength(2), reason: 'bulan baru, pengingat baru');
+    });
+
+    test('pengingat pengeluaran mengikuti sakelar notifikasi', () async {
+      final sent = <String>[];
+      finance.notify = (title, body) async => sent.add(title);
+      final db = DatabaseHelper.instance;
+      now = DateTime(2026, 9, 2);
+      await finance.setSalary(1000000);
+
+      await db.setSetting('notif.enabled', 'false');
+      await expense(DateTime(2026, 9, 2), 900000, 'Belanja');
+      expect(sent, isEmpty, reason: 'sakelar utama mati');
+
+      await db.setSetting('notif.enabled', 'true');
+      await db.setSetting('notif.expense', 'false');
+      await finance.load();
+      expect(sent, isEmpty, reason: 'jenis pengingat pengeluaran mati');
+
+      await db.setSetting('notif.expense', 'true');
+      await finance.load();
+      expect(sent, hasLength(1));
+    });
+
     test('mengisi saldo nyata mengganti titik awal hitungan', () async {
       now = DateTime(2026, 7, 1);
       await finance.setSalary(5000000);

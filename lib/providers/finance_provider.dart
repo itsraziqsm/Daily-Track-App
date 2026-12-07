@@ -2,6 +2,9 @@ import 'package:flutter/foundation.dart';
 
 import '../db/database_helper.dart';
 import '../models/finance.dart';
+import '../models/notification_prefs.dart';
+import '../services/notification_service.dart';
+import '../utils/number_format.dart';
 import '../utils/app_time.dart';
 
 /// Ringkasan satu bulan.
@@ -59,6 +62,14 @@ class SavingsProjection {
 class FinanceProvider extends ChangeNotifier {
   final DatabaseHelper _db = DatabaseHelper.instance;
 
+  /// Bagian pemasukan bulanan yang memicu pengingat pengeluaran.
+  static const spendingAlertShare = 0.7;
+  static const _spendingAlertKey = 'notif.expense.lastMonth';
+
+  /// Pengirim notifikasi pengingat pengeluaran; diganti di test.
+  @visibleForTesting
+  Future<void> Function(String title, String body) notify = NotificationService.instance.showSpendingAlert;
+
   static const _openingKey = 'savings.opening';
   static const _openingMonthKey = 'savings.openingMonth';
 
@@ -94,6 +105,25 @@ class FinanceProvider extends ChangeNotifier {
     final m = await _db.getSetting(_openingMonthKey);
     _openingMonth = m == null ? null : Month.parse(m);
     notifyListeners();
+    await _checkSpendingAlert();
+  }
+
+  /// Mengingatkan sekali per bulan begitu pengeluaran bulan berjalan
+  /// mencapai [spendingAlertShare] dari pemasukannya, bila notifikasi dan
+  /// jenis ini menyala di Pengaturan.
+  Future<void> _checkSpendingAlert() async {
+    final month = currentMonth;
+    final s = summaryOf(month);
+    if (s.income <= 0 || s.expense < s.income * spendingAlertShare) return;
+    if (!NotificationPrefs.read(await _db.getSetting(NotificationPrefs.enabledKey), true)) return;
+    if (!NotificationPrefs.read(await _db.getSetting(NotificationPrefs.keyOf(NotificationKind.expense)), NotificationKind.expense.defaultOn)) return;
+    if (await _db.getSetting(_spendingAlertKey) == month.key) return;
+    await _db.setSetting(_spendingAlertKey, month.key);
+    final pct = (s.expense / s.income * 100).round();
+    await notify(
+      'Pengeluaran sudah $pct% dari pemasukan',
+      'Bulan ini ${formatRupiah(s.expense)} dari ${formatRupiah(s.income)}. Sisa ${formatRupiah(s.surplus)}.',
+    );
   }
 
   // ---- Perubahan data ----

@@ -5,6 +5,7 @@ import 'package:flutter/material.dart' show ChangeNotifier, ThemeMode;
 import '../db/database_helper.dart';
 import '../models/activity.dart';
 import '../models/daily_log.dart';
+import '../models/notification_prefs.dart';
 import '../models/template.dart';
 import '../services/notification_service.dart';
 import '../utils/app_time.dart';
@@ -24,7 +25,6 @@ class ScheduleProvider extends ChangeNotifier {
   static const _timeZoneKey = 'timeZone';
   static const _themeModeKey = 'themeMode';
   static const _toleranceKey = 'toleranceMinutes';
-  static const _notifPrefix = 'notif.';
 
   /// Jendela kegiatan aktif bergeser mengikuti jam, jadi tampilan perlu
   /// menyegarkan diri tanpa interaksi pengguna.
@@ -48,10 +48,12 @@ class ScheduleProvider extends ChangeNotifier {
   List<DailyLog> _allLogs = [];
   Map<int, Activity> _activityIndex = {};
 
-  final Map<String, bool> notificationPrefs = {
-    'each': false,
-    'morning': false,
-    'night': false,
+  /// Sakelar utama notifikasi; mati berarti tidak ada notifikasi apa pun.
+  bool notificationsEnabled = true;
+
+  /// Jenis-jenis notifikasi, berlaku selama [notificationsEnabled] menyala.
+  final Map<NotificationKind, bool> notificationKinds = {
+    for (final k in NotificationKind.values) k: k.defaultOn,
   };
   bool notificationsAllowed = false;
 
@@ -98,8 +100,9 @@ class ScheduleProvider extends ChangeNotifier {
   Future<void> load() async {
     AppTime.zone = AppTimeZoneInfo.fromName(await _db.getSetting(_timeZoneKey));
     _toleranceMinutes = int.tryParse(await _db.getSetting(_toleranceKey) ?? '') ?? defaultToleranceMinutes;
-    for (final key in notificationPrefs.keys.toList()) {
-      notificationPrefs[key] = (await _db.getSetting('$_notifPrefix$key')) == 'true';
+    notificationsEnabled = NotificationPrefs.read(await _db.getSetting(NotificationPrefs.enabledKey), true);
+    for (final k in NotificationKind.values) {
+      notificationKinds[k] = NotificationPrefs.read(await _db.getSetting(NotificationPrefs.keyOf(k)), k.defaultOn);
     }
     _templates = await _db.allTemplates();
     _dayAssignments = await _db.dayAssignments();
@@ -183,20 +186,31 @@ class ScheduleProvider extends ChangeNotifier {
 
   // ---- Notifikasi ----
 
-  /// Menyalakan/mematikan satu jenis pengingat. Saat dinyalakan, izin sistem
-  /// diminta lebih dulu; kalau ditolak, toggle tidak jadi menyala.
-  Future<bool> toggleNotification(String key) async {
-    final turningOn = !(notificationPrefs[key] ?? false);
-    if (turningOn) {
-      final granted = await _notifications.requestPermission();
-      notificationsAllowed = granted;
-      if (!granted) {
-        notifyListeners();
-        return false;
-      }
-    }
-    notificationPrefs[key] = turningOn;
-    await _db.setSetting('$_notifPrefix$key', turningOn.toString());
+  /// Saat menyalakan, izin sistem diminta lebih dulu; kalau ditolak,
+  /// sakelarnya tidak jadi menyala.
+  Future<bool> _ensurePermission() async {
+    final granted = await _notifications.requestPermission();
+    notificationsAllowed = granted;
+    if (!granted) notifyListeners();
+    return granted;
+  }
+
+  /// Sakelar utama notifikasi.
+  Future<bool> setNotificationsEnabled(bool on) async {
+    if (on && !await _ensurePermission()) return false;
+    notificationsEnabled = on;
+    await _db.setSetting(NotificationPrefs.enabledKey, '$on');
+    notifyListeners();
+    await _syncNotifications();
+    return true;
+  }
+
+  /// Menyalakan/mematikan satu jenis notifikasi.
+  Future<bool> toggleNotification(NotificationKind kind) async {
+    final turningOn = !(notificationKinds[kind] ?? false);
+    if (turningOn && notificationsEnabled && !await _ensurePermission()) return false;
+    notificationKinds[kind] = turningOn;
+    await _db.setSetting(NotificationPrefs.keyOf(kind), '$turningOn');
     notifyListeners();
     await _syncNotifications();
     return true;
@@ -204,10 +218,12 @@ class ScheduleProvider extends ChangeNotifier {
 
   Future<void> _syncNotifications() async {
     await _notifications.reschedule(
+      enabled: notificationsEnabled,
+      agenda: notificationKinds[NotificationKind.agenda] ?? true,
       activities: activities,
-      eachActivity: notificationPrefs['each'] ?? false,
-      morningSummary: notificationPrefs['morning'] ?? false,
-      nightSummary: notificationPrefs['night'] ?? false,
+      eachActivity: notificationKinds[NotificationKind.each] ?? false,
+      morningSummary: notificationKinds[NotificationKind.morning] ?? false,
+      nightSummary: notificationKinds[NotificationKind.night] ?? false,
       minutesBefore: reminderMinutesBefore,
     );
     notificationsAllowed = await _notifications.hasPermission();

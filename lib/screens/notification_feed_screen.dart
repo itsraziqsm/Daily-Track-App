@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
 
 import '../models/daily_log.dart';
@@ -22,9 +21,6 @@ class NotificationFeedScreen extends StatelessWidget {
       backgroundColor: c.bg,
       appBar: AppBar(
         title: Text('Notifikasi', style: TextStyle(fontFamily: AppFonts.title, fontSize: 22, fontWeight: FontWeight.w800, letterSpacing: -0.5, color: c.ink)),
-        actions: [
-          IconButton(icon: Icon(LucideIcons.x, size: 21, color: c.ink), onPressed: () => Navigator.of(context).pop()),
-        ],
       ),
       body: items.isEmpty
           ? Center(child: Text('Belum ada aktivitas.', style: TextStyle(color: c.inkMuted)))

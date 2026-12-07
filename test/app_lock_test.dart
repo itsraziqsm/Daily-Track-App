@@ -49,7 +49,7 @@ void main() {
     test('cakupan: semua vs bagian terpilih', () async {
       final lock = AppLock();
       await lock.load();
-      await lock.setPin('123456');
+      await lock.setSecret(LockMethod.pin, '123456');
       await lock.setAreas({LockArea.finance, LockArea.wallet});
       await lock.setScope(LockScope.selected);
       lock.lockNow();
@@ -63,7 +63,7 @@ void main() {
       expect(lock.lockedAtLaunch, isTrue);
       expect(lock.requiresAuth(LockArea.agenda), isTrue);
 
-      await lock.verifyPin('123456');
+      await lock.verify('123456');
       expect(lock.lockedAtLaunch, isFalse);
       expect(lock.requiresAuth(LockArea.finance), isFalse, reason: 'sekali dibuka, terbuka untuk sesi ini');
     });
@@ -71,7 +71,7 @@ void main() {
     test('kode disimpan sebagai hash bergaram dan tetap berlaku setelah dimuat ulang', () async {
       final lock = AppLock();
       await lock.load();
-      await lock.setPin('482910');
+      await lock.setSecret(LockMethod.pin, '482910');
       final db = DatabaseHelper.instance;
       final hash = await db.getSetting('auth.pinHash');
       expect(hash, isNot(contains('482910')));
@@ -79,32 +79,53 @@ void main() {
 
       final reloaded = AppLock();
       await reloaded.load();
-      expect(await reloaded.verifyPin('000000'), isFalse);
-      expect(await reloaded.verifyPin('482910'), isTrue);
+      expect(await reloaded.verify('000000'), isFalse);
+      expect(await reloaded.verify('482910'), isTrue);
+    });
+
+    test('pola: tersimpan sebagai hash dan metodenya ikut dimuat ulang', () async {
+      final lock = AppLock();
+      await lock.load();
+      await lock.setSecret(LockMethod.pattern, '0-4-8-5');
+      expect(lock.method, LockMethod.pattern);
+      expect(await DatabaseHelper.instance.getSetting('auth.pinHash'), isNot(contains('0-4-8')));
+
+      final reloaded = AppLock();
+      await reloaded.load();
+      expect(reloaded.method, LockMethod.pattern);
+      expect(await reloaded.verify('0-4-8'), isFalse);
+      expect(await reloaded.verify('8-4-0-5'), isFalse, reason: 'urutan menentukan');
+      expect(await reloaded.verify('0-4-8-5'), isTrue);
+
+      // Mengganti ke PIN menggantikan pola sepenuhnya.
+      await reloaded.setSecret(LockMethod.pin, '135790');
+      expect(reloaded.method, LockMethod.pin);
+      expect(await reloaded.verify('0-4-8-5'), isFalse);
+      expect(await reloaded.verify('135790'), isTrue);
     });
 
     test('lima kali salah mengunci kode sementara, makin lama tiap kesalahan berikutnya', () async {
       var now = DateTime(2026, 11, 15, 10);
       final lock = AppLock()..clock = () => now;
       await lock.load();
-      await lock.setPin('111111');
+      await lock.setSecret(LockMethod.pin, '111111');
 
       for (var i = 0; i < 4; i++) {
-        expect(await lock.verifyPin('999999'), isFalse);
+        expect(await lock.verify('999999'), isFalse);
       }
       expect(lock.attemptsLeft, 1);
       expect(lock.lockoutRemaining, isNull);
 
-      expect(await lock.verifyPin('999999'), isFalse);
+      expect(await lock.verify('999999'), isFalse);
       expect(lock.lockoutRemaining, AppLock.lockoutStep);
-      expect(await lock.verifyPin('111111'), isFalse, reason: 'kode benar pun ditolak selama dikunci');
+      expect(await lock.verify('111111'), isFalse, reason: 'kode benar pun ditolak selama dikunci');
 
       now = now.add(const Duration(seconds: 31));
-      expect(await lock.verifyPin('999999'), isFalse);
+      expect(await lock.verify('999999'), isFalse);
       expect(lock.lockoutRemaining, AppLock.lockoutStep * 2);
 
       now = now.add(const Duration(minutes: 2));
-      expect(await lock.verifyPin('111111'), isTrue);
+      expect(await lock.verify('111111'), isTrue);
       expect(lock.attemptsLeft, AppLock.maxAttempts, reason: 'hitungan salah direset');
     });
 
@@ -112,7 +133,7 @@ void main() {
       var now = DateTime(2026, 11, 15, 10);
       final lock = AppLock()..clock = () => now;
       await lock.load();
-      await lock.setPin('111111');
+      await lock.setSecret(LockMethod.pin, '111111');
       await lock.setScope(LockScope.all);
       expect(lock.isUnlocked, isTrue);
 
@@ -131,7 +152,7 @@ void main() {
       final bio = FakeBiometrics();
       final lock = AppLock(biometrics: bio);
       await lock.load();
-      await lock.setPin('111111');
+      await lock.setSecret(LockMethod.pin, '111111');
       await lock.setScope(LockScope.all);
       lock.lockNow();
 
@@ -154,7 +175,7 @@ void main() {
       await tester.runAsync(() async {
         lock = AppLock(biometrics: bio ?? FakeBiometrics(available: false));
         await lock.load();
-        await lock.setPin('246810');
+        await lock.setSecret(LockMethod.pin, '246810');
         await lock.setAreas(areas);
         await lock.setScope(scope);
         lock.lockNow();
@@ -244,6 +265,92 @@ void main() {
       expect(find.text('isi agenda'), findsOneWidget);
     });
 
+    /// Menggambar pola dengan menggeser jari melewati titik-titik [dots].
+    Future<void> drawPattern(WidgetTester tester, List<int> dots) async {
+      final pad = tester.getTopLeft(find.descendant(of: find.byType(PatternPad), matching: find.byType(CustomPaint)).first);
+      const step = PatternPad.size / 3;
+      Offset at(int i) => pad + Offset(step * (i % 3) + step / 2, step * (i ~/ 3) + step / 2);
+      final g = await tester.startGesture(at(dots.first));
+      for (final d in dots.skip(1)) {
+        final from = at(dots[dots.indexOf(d) - 1]);
+        for (var k = 1; k <= 6; k++) {
+          await g.moveTo(Offset.lerp(from, at(d), k / 6)!);
+          await tester.pump(const Duration(milliseconds: 16));
+        }
+      }
+      await g.up();
+      await tester.pump(const Duration(milliseconds: 250));
+      for (var i = 0; i < 10; i++) {
+        await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+        await tester.pump();
+      }
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('pola: membuka kunci; terlalu pendek atau salah ditolak', (tester) async {
+      tester.view.physicalSize = const Size(1080, 2340);
+      tester.view.devicePixelRatio = 3;
+      addTearDown(tester.view.reset);
+      late AppLock lock;
+      await tester.runAsync(() async {
+        lock = AppLock(biometrics: FakeBiometrics(available: false));
+        await lock.load();
+        // Z: 0-1-2, lalu diagonal 2-4-6, lalu 6-7-8.
+        await lock.setSecret(LockMethod.pattern, '0-1-2-4-6-7-8');
+        await lock.setScope(LockScope.all);
+        lock.lockNow();
+      });
+      await tester.pumpWidget(app(lock, const Scaffold(body: Text('isi aplikasi'))));
+      expect(find.text('Gambar pola untuk membuka'), findsOneWidget);
+
+      await drawPattern(tester, [0, 1, 2]);
+      expect(find.textContaining('minimal ${AppLock.minPatternDots} titik'), findsOneWidget);
+
+      await drawPattern(tester, [0, 3, 6, 7]);
+      expect(find.textContaining('Pola salah'), findsOneWidget);
+      expect(find.text('GroU terkunci'), findsOneWidget);
+
+      // 2 → 6 melompati 4; titik tengahnya ikut tersambung otomatis.
+      await drawPattern(tester, [0, 1, 2, 6, 7, 8]);
+      expect(find.text('GroU terkunci'), findsNothing);
+    });
+
+    testWidgets('membuat pola: harus digambar sama dua kali', (tester) async {
+      tester.view.physicalSize = const Size(1080, 2340);
+      tester.view.devicePixelRatio = 3;
+      addTearDown(tester.view.reset);
+      late AppLock lock;
+      await tester.runAsync(() async {
+        lock = AppLock();
+        await lock.load();
+      });
+      bool? created;
+      await tester.pumpWidget(ChangeNotifierProvider.value(
+        value: lock,
+        child: MaterialApp(
+          theme: buildAppTheme(AppColors.light),
+          home: Builder(
+            builder: (context) => Scaffold(
+              body: TextButton(onPressed: () async => created = await showCreateSecretScreen(context, LockMethod.pattern), child: const Text('mulai')),
+            ),
+          ),
+        ),
+      ));
+      await tester.tap(find.text('mulai'));
+      await tester.pumpAndSettle();
+
+      await drawPattern(tester, [0, 4, 8, 5]);
+      expect(find.text('Gambar ulang pola'), findsOneWidget);
+      await drawPattern(tester, [0, 4, 8, 7]);
+      expect(find.textContaining('tidak sama'), findsOneWidget);
+
+      await drawPattern(tester, [0, 4, 8, 5]);
+      await drawPattern(tester, [0, 4, 8, 5]);
+      expect(created, isTrue);
+      expect(lock.method, LockMethod.pattern);
+      expect(await tester.runAsync(() => lock.verify('0-4-8-5')), isTrue);
+    });
+
     testWidgets('membuat kode: harus diketik sama dua kali', (tester) async {
       tester.view.physicalSize = const Size(1080, 2340);
       tester.view.devicePixelRatio = 3;
@@ -260,7 +367,7 @@ void main() {
           theme: buildAppTheme(AppColors.light),
           home: Builder(
             builder: (context) => Scaffold(
-              body: TextButton(onPressed: () async => created = await showCreatePinScreen(context), child: const Text('mulai')),
+              body: TextButton(onPressed: () async => created = await showCreateSecretScreen(context, LockMethod.pin), child: const Text('mulai')),
             ),
           ),
         ),
@@ -272,13 +379,13 @@ void main() {
       expect(find.text('Ketik ulang kode'), findsOneWidget);
       await typePin(tester, '135799');
       expect(find.textContaining('tidak sama'), findsOneWidget);
-      expect(lock.hasPin, isFalse);
+      expect(lock.hasSecret, isFalse);
 
       await typePin(tester, '135790');
       await typePin(tester, '135790');
       expect(created, isTrue);
-      expect(lock.hasPin, isTrue);
-      expect(await tester.runAsync(() => lock.verifyPin('135790')), isTrue);
+      expect(lock.hasSecret, isTrue);
+      expect(await tester.runAsync(() => lock.verify('135790')), isTrue);
     });
   });
 }

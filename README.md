@@ -11,12 +11,18 @@ Tampilan mengikuti desain "Daily Track" (handoff dari claude.ai/design); isi tem
   tersisa kartu progresnya saja, dan kegiatan lewat di belakangnya dengan bayangan tipis.
 - **Autentikasi** — Pengaturan → Keamanan → Autentikasi. Bawaannya tidak ada kunci; bisa dipilih
   **Semua** (layar kunci tiap aplikasi dibuka) atau **Pilih bagian** (Keuangan, Dompet Saya,
-  Target, Agenda — boleh lebih dari satu). Metodenya kode 6 digit, ditambah biometrik opsional
-  dengan kode sebagai cadangan. Sekali dibuka, aplikasi tetap terbuka sampai ditinggal di latar
-  belakang lebih dari 1 menit. Lima kali salah kode → dikunci sementara 30 detik, bertambah tiap
-  kesalahan berikutnya. Saat kunci aktif, halaman Autentikasi sendiri juga butuh kode. Kode
-  disimpan sebagai hash SHA-256 bergaram; ini kunci tampilan, data di database tidak dienkripsi.
-  Biometrik di Android butuh penyesuaian di `ANDROID_SETUP.md` bagian 4.
+  Target, Agenda — boleh lebih dari satu). **Metode**: PIN 6 digit atau **pola** (sambungkan minimal
+  4 titik di papan 3 × 3; titik yang dilompati di garis lurus ikut tersambung), bisa diganti lewat
+  Ubah metode setelah memasukkan yang lama. Biometrik opsional di atasnya, dengan PIN/pola sebagai
+  cadangan. Sekali dibuka, aplikasi tetap terbuka sampai ditinggal di latar belakang lebih dari 1
+  menit. Lima kali salah → dikunci sementara 30 detik, bertambah tiap kesalahan berikutnya. Saat
+  kunci aktif, halaman Autentikasi sendiri juga butuh PIN/pola. PIN/pola disimpan sebagai hash
+  SHA-256 bergaram; ini kunci tampilan, data di database tidak dienkripsi. Biometrik di Android
+  butuh penyesuaian di `ANDROID_SETUP.md` bagian 4.
+- **Notifikasi** — Pengaturan → Pengingat: sakelar **Notifikasi** utama (mati = tidak ada
+  notifikasi apa pun) dan **Setelan notifikasi** untuk tiap jenis: kegiatan (10 menit sebelum
+  mulai), agenda, ringkasan harian (pagi 06.00, malam 21.30), dan **pengingat pengeluaran** —
+  sekali sebulan saat pengeluaran bulan berjalan mencapai 70% dari pemasukannya.
 - **Navigasi** — empat tab ikon di bawah (Hari Ini, Agenda, Target, Keuangan), bisa diketuk
   atau digeser kanan-kiri. **Pengaturan** dibuka dari ikon profil di kanan lonceng notifikasi.
 - **Keuangan** — pengeluaran bulanan dan rancangan tabungan:
@@ -113,7 +119,7 @@ Tampilan mengikuti desain "Daily Track" (handoff dari claude.ai/design); isi tem
 - **Template & Kelola Template** — Pengaturan menampilkan template yang aktif hari ini, dan kartu
   **Kelola Template** membuka layar untuk menyunting template, membuat yang baru, menghapus, serta
   menentukan template mana yang dipakai pada hari apa (Senin–Minggu).
-- **Notifikasi sungguhan** — pengingat tiap kegiatan (10 menit sebelum mulai), ringkasan pagi
+- **Notifikasi terjadwal** — pengingat tiap kegiatan (10 menit sebelum mulai), ringkasan pagi
   06:00, dan ringkasan malam 21:30, lewat `flutter_local_notifications`. Izin sistem diminta saat
   toggle dinyalakan. Lihat `ANDROID_SETUP.md` untuk penyesuaian manifest yang perlu ditambahkan.
 - **Feed notifikasi** — dibangun dari log aktivitas nyata (bukan data contoh). App bar hanya

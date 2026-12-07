@@ -19,9 +19,30 @@ extension LockScopeInfo on LockScope {
       };
 
   String get description => switch (this) {
-        LockScope.none => 'Aplikasi terbuka tanpa kode',
-        LockScope.all => 'Kode diminta setiap kali aplikasi dibuka',
-        LockScope.selected => 'Kode diminta saat membuka bagian tertentu',
+        LockScope.none => 'Aplikasi terbuka tanpa PIN atau pola',
+        LockScope.all => 'PIN atau pola diminta setiap kali aplikasi dibuka',
+        LockScope.selected => 'PIN atau pola diminta saat membuka bagian tertentu',
+      };
+}
+
+/// Cara membuka kunci. Biometrik bisa ditambahkan di atas keduanya.
+enum LockMethod { pin, pattern }
+
+extension LockMethodInfo on LockMethod {
+  String get label => switch (this) {
+        LockMethod.pin => 'PIN 6 digit',
+        LockMethod.pattern => 'Pola',
+      };
+
+  String get description => switch (this) {
+        LockMethod.pin => '${AppLock.pinLength} digit angka',
+        LockMethod.pattern => 'Sambungkan minimal ${AppLock.minPatternDots} titik',
+      };
+
+  /// Kata benda untuk teks, mis. "Ubah kode" / "Ubah pola".
+  String get noun => switch (this) {
+        LockMethod.pin => 'kode',
+        LockMethod.pattern => 'pola',
       };
 }
 
@@ -75,6 +96,7 @@ class BiometricAuth {
 /// dienkripsi. Kode disimpan sebagai hash SHA-256 bergaram, bukan teks asli.
 class AppLock extends ChangeNotifier {
   static const pinLength = 6;
+  static const minPatternDots = 4;
 
   /// Aplikasi terkunci lagi bila ditinggal di latar belakang selama ini.
   static const relockAfter = Duration(minutes: 1);
@@ -85,8 +107,11 @@ class AppLock extends ChangeNotifier {
 
   static const _scopeKey = 'auth.scope';
   static const _areasKey = 'auth.areas';
+  // Nama kuncinya tetap "pin" dari versi sebelum ada pola, supaya kode yang
+  // sudah dibuat tetap berlaku; isinya hash kode atau pola.
   static const _hashKey = 'auth.pinHash';
   static const _saltKey = 'auth.pinSalt';
+  static const _methodKey = 'auth.method';
   static const _biometricKey = 'auth.biometric';
   static const _failsKey = 'auth.fails';
   static const _lockoutKey = 'auth.lockoutUntil';
@@ -101,6 +126,7 @@ class AppLock extends ChangeNotifier {
   AppLock({this.biometrics = const BiometricAuth()});
 
   LockScope _scope = LockScope.none;
+  LockMethod _method = LockMethod.pin;
   Set<LockArea> _areas = {};
   String? _hash;
   String? _salt;
@@ -112,11 +138,14 @@ class AppLock extends ChangeNotifier {
 
   LockScope get scope => _scope;
   Set<LockArea> get areas => Set.unmodifiable(_areas);
-  bool get hasPin => _hash != null;
+  LockMethod get method => _method;
+
+  /// Kode atau pola sudah dibuat.
+  bool get hasSecret => _hash != null;
   bool get biometricEnabled => _biometric;
 
   /// Kunci berlaku: cakupan dipilih dan kode sudah dibuat.
-  bool get enabled => _scope != LockScope.none && hasPin;
+  bool get enabled => _scope != LockScope.none && hasSecret;
 
   bool get isUnlocked => _unlocked;
 
@@ -147,6 +176,8 @@ class AppLock extends ChangeNotifier {
       for (final name in areas.split(',').where((n) => n.isNotEmpty))
         if (LockArea.values.any((a) => a.name == name)) LockArea.values.byName(name),
     };
+    final method = await _db.getSetting(_methodKey);
+    _method = LockMethod.values.firstWhere((m) => m.name == method, orElse: () => LockMethod.pin);
     _hash = await _db.getSetting(_hashKey);
     _salt = await _db.getSetting(_saltKey);
     _biometric = (await _db.getSetting(_biometricKey)) == 'true';
@@ -178,14 +209,18 @@ class AppLock extends ChangeNotifier {
 
   static String _digest(String salt, String pin) => sha256.convert(utf8.encode('$salt:$pin')).toString();
 
-  /// Membuat atau mengganti kode. Sesi ini dianggap sudah terbuka, karena
-  /// pengguna baru saja membuktikan dirinya dengan membuat kode.
-  Future<void> setPin(String pin) async {
-    assert(pin.length == pinLength);
+  /// Membuat atau mengganti kode/pola, sekaligus metodenya. Sesi ini
+  /// dianggap sudah terbuka, karena pengguna baru saja membuktikan dirinya.
+  ///
+  /// Pola disimpan sebagai urutan titik 0–8, mis. "0-4-8-5".
+  Future<void> setSecret(LockMethod method, String secret) async {
+    assert(method == LockMethod.pin ? secret.length == pinLength : secret.split('-').length >= minPatternDots);
     final random = Random.secure();
     final salt = base64Encode(List<int>.generate(16, (_) => random.nextInt(256)));
+    _method = method;
     _salt = salt;
-    _hash = _digest(salt, pin);
+    _hash = _digest(salt, secret);
+    await _db.setSetting(_methodKey, method.name);
     await _db.setSetting(_saltKey, salt);
     await _db.setSetting(_hashKey, _hash!);
     await _resetFails();
@@ -193,11 +228,11 @@ class AppLock extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Mencocokkan kode. Benar → sesi terbuka. Salah berulang → kode dikunci
-  /// sementara, makin lama tiap kesalahan berikutnya.
-  Future<bool> verifyPin(String pin) async {
+  /// Mencocokkan kode atau pola. Benar → sesi terbuka. Salah berulang →
+  /// dikunci sementara, makin lama tiap kesalahan berikutnya.
+  Future<bool> verify(String secret) async {
     if (_hash == null || _salt == null || lockoutRemaining != null) return false;
-    if (_digest(_salt!, pin) == _hash) {
+    if (_digest(_salt!, secret) == _hash) {
       await _resetFails();
       _unlocked = true;
       notifyListeners();

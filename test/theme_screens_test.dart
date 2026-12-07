@@ -18,6 +18,7 @@ import 'package:grou/providers/finance_provider.dart';
 import 'package:grou/screens/finance_tab.dart';
 import 'package:grou/screens/wallet_screen.dart';
 import 'package:grou/widgets/finance_sheets.dart';
+import 'package:grou/widgets/lock_screen.dart';
 import 'package:grou/models/target.dart';
 import 'package:grou/providers/agenda_provider.dart';
 import 'package:grou/providers/target_provider.dart';
@@ -391,16 +392,33 @@ void main() {
       final settingsScroll = find.descendant(of: find.byType(SettingsScreen), matching: find.byType(Scrollable)).first;
       await tester.scrollUntilVisible(find.text('Autentikasi'), 200, scrollable: settingsScroll);
       await tester.runAsync(() async {
-        await lock.setPin('246810');
+        await lock.setSecret(LockMethod.pin, '246810');
         await lock.setAreas({LockArea.agenda, LockArea.finance, LockArea.wallet});
         await lock.setScope(LockScope.selected);
         lock.lockNow();
       });
       await tester.pumpAndSettle();
       await shot('4g_pengaturan_keamanan');
+      expect(find.text('Notifikasi'), findsOneWidget);
+      expect(find.text('Setelan notifikasi'), findsOneWidget);
+      expect(find.textContaining('build'), findsNothing, reason: 'versi tanpa keterangan build');
+      await tester.tap(find.text('Setelan notifikasi'));
+      await shot('4k_setelan_notifikasi');
+      expect(find.text('Pengingat pengeluaran'), findsOneWidget);
+      expect(find.text('Agenda'), findsWidgets);
+      navigatorKey.currentState!.pop();
+      await tester.pumpAndSettle();
       navigatorKey.currentState!.push(MaterialPageRoute(builder: (_) => const AuthSettingsScreen()));
       await shot('4h_autentikasi');
       expect(find.text('Pilih bagian'), findsOneWidget);
+      expect(find.text('Ubah metode'), findsOneWidget);
+      await tester.ensureVisible(find.text('Ubah metode'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Ubah metode'));
+      await shot('4l_sheet_metode');
+      expect(find.text('Pola'), findsOneWidget);
+      navigatorKey.currentState!.pop();
+      await tester.pumpAndSettle();
       navigatorKey.currentState!.pop();
       await tester.pumpAndSettle();
       navigatorKey.currentState!.pop();
@@ -410,6 +428,17 @@ void main() {
       expect(find.text('Agenda terkunci'), findsOneWidget);
       await tester.tap(find.text('Buka'));
       await shot('4j_layar_kode');
+      navigatorKey.currentState!.pop();
+      await tester.pumpAndSettle();
+      // Metode pola: layar buka kunci menampilkan papan pola.
+      await tester.runAsync(() async {
+        await lock.setSecret(LockMethod.pattern, '0-4-8-5');
+        lock.lockNow();
+      });
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Buka'));
+      await shot('4m_layar_pola');
+      expect(find.byType(PatternPad), findsOneWidget);
       navigatorKey.currentState!.pop();
       await tester.pumpAndSettle();
       // Kembalikan tanpa kunci untuk layar-layar berikutnya.

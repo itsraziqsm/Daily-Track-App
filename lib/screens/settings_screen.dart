@@ -5,16 +5,17 @@ import 'package:provider/provider.dart';
 import '../app_info.dart';
 import '../providers/schedule_provider.dart';
 import '../services/app_lock.dart';
-import '../services/notification_service.dart';
 import '../theme/app_theme.dart';
 import '../utils/app_time.dart';
 import '../widgets/lock_screen.dart';
 import '../widgets/theme_mode_sheet.dart';
 import '../widgets/timezone_sheet.dart';
+import '../widgets/toggle_row.dart';
 import '../widgets/tolerance_sheet.dart';
 import 'auth_settings_screen.dart';
 import 'cancellation_log_screen.dart';
 import 'manage_templates_screen.dart';
+import 'notification_settings_screen.dart';
 import 'stats_screen.dart';
 
 /// Layar "Pengaturan", dibuka dari tombol profil di app bar — template yang
@@ -124,25 +125,19 @@ class SettingsScreen extends StatelessWidget {
           const SizedBox(height: 26),
           Text('PENGINGAT', style: TextStyle(fontFamily: AppFonts.subtitle, fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 1.2, color: c.inkMuted)),
           const SizedBox(height: 11),
-          _ToggleRow(
-            label: 'Notifikasi tiap kegiatan',
-            sub: 'Muncul ${ScheduleProvider.reminderMinutesBefore} menit sebelum jam mulai',
-            value: provider.notificationPrefs['each'] ?? false,
-            onTap: () => _toggle(context, 'each'),
+          ToggleRow(
+            label: 'Notifikasi',
+            sub: provider.notificationsEnabled
+                ? 'Aktif · ${provider.notificationKinds.values.where((v) => v).length} jenis menyala'
+                : 'Mati · tidak ada notifikasi yang muncul',
+            value: provider.notificationsEnabled,
+            onTap: () => NotificationSettingsScreen.toggle(context, () => provider.setNotificationsEnabled(!provider.notificationsEnabled)),
           ),
-          const SizedBox(height: 10),
-          _ToggleRow(
-            label: 'Ringkasan pagi',
-            sub: 'Setiap hari 06:00 · daftar kegiatan',
-            value: provider.notificationPrefs['morning'] ?? false,
-            onTap: () => _toggle(context, 'morning'),
-          ),
-          const SizedBox(height: 10),
-          _ToggleRow(
-            label: 'Ringkasan malam',
-            sub: 'Setiap hari 21:30 · rekap & pembatalan',
-            value: provider.notificationPrefs['night'] ?? false,
-            onTap: () => _toggle(context, 'night'),
+          const SizedBox(height: 9),
+          _LinkRow(
+            label: 'Setelan notifikasi',
+            sub: 'Kegiatan, agenda, ringkasan harian, pengeluaran',
+            builder: (_) => const NotificationSettingsScreen(),
           ),
           const SizedBox(height: 26),
           Text('KEAMANAN', style: TextStyle(fontFamily: AppFonts.subtitle, fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 1.2, color: c.inkMuted)),
@@ -150,7 +145,7 @@ class SettingsScreen extends StatelessWidget {
           _LinkRow(
             label: 'Autentikasi',
             sub: switch (lock.enabled ? lock.scope : LockScope.none) {
-              LockScope.none => 'Tidak aktif · kunci dengan kode atau biometrik',
+              LockScope.none => 'Tidak aktif · kunci dengan PIN, pola, atau biometrik',
               LockScope.all => 'Semua dikunci${lock.biometricEnabled ? ' · biometrik aktif' : ''}',
               LockScope.selected => '${[for (final a in LockArea.values) if (lock.areas.contains(a)) a.label].join(', ')}${lock.biometricEnabled ? ' · biometrik aktif' : ''}',
             },
@@ -176,7 +171,7 @@ class SettingsScreen extends StatelessWidget {
           const SizedBox(height: 28),
           Center(
             child: Text(
-              'GroU $appVersion · build $appBuild',
+              'GroU $appVersion',
               style: TextStyle(fontFamily: AppFonts.subtitle, fontSize: 11.5, fontWeight: FontWeight.w600, color: c.inkMuted2),
             ),
           ),
@@ -185,23 +180,6 @@ class SettingsScreen extends StatelessWidget {
     );
   }
 
-  /// Menyalakan pengingat sekaligus meminta izin sistem. Kalau izinnya ditolak,
-  /// toggle tidak menyala dan pengguna diberi tahu.
-  Future<void> _toggle(BuildContext context, String key) async {
-    final messenger = ScaffoldMessenger.of(context);
-    final ok = await context.read<ScheduleProvider>().toggleNotification(key);
-    if (ok) return;
-    final unavailable = !NotificationService.instance.isAvailable;
-    messenger.showSnackBar(
-      SnackBar(
-        content: Text(
-          unavailable
-              ? 'Notifikasi belum aktif di build ini. Hentikan aplikasi lalu jalankan ulang.'
-              : 'Izin notifikasi belum diberikan. Aktifkan lewat pengaturan sistem.',
-        ),
-      ),
-    );
-  }
 }
 
 /// Baris yang membuka layar lain.
@@ -308,61 +286,3 @@ class _RuleRow extends StatelessWidget {
   }
 }
 
-class _ToggleRow extends StatelessWidget {
-  final String label;
-  final String sub;
-  final bool value;
-  final VoidCallback onTap;
-
-  const _ToggleRow({required this.label, required this.sub, required this.value, required this.onTap});
-
-  @override
-  Widget build(BuildContext context) {
-    final c = AppColors.of(context);
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
-        decoration: BoxDecoration(
-          color: value ? c.cardWarm : c.card,
-          border: Border.all(color: value ? c.yellowBorder2 : c.line, width: 1.5),
-          borderRadius: BorderRadius.circular(18),
-        ),
-        child: Row(
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(label, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, letterSpacing: -0.2, color: c.ink)),
-                  const SizedBox(height: 3),
-                  Text(sub, style: TextStyle(fontFamily: AppFonts.subtitle, fontSize: 11.5, fontWeight: FontWeight.w600, color: c.inkMuted)),
-                ],
-              ),
-            ),
-            AnimatedContainer(
-              duration: const Duration(milliseconds: 200),
-              width: 42,
-              height: 25,
-              padding: const EdgeInsets.all(3),
-              alignment: value ? Alignment.centerRight : Alignment.centerLeft,
-              decoration: BoxDecoration(
-                color: value ? c.orange : c.cancelledDot,
-                borderRadius: BorderRadius.circular(99),
-              ),
-              child: Container(
-                width: 19,
-                height: 19,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: Colors.white,
-                  boxShadow: [BoxShadow(color: c.shadow.withValues(alpha: 0.22), blurRadius: 3, offset: const Offset(0, 1))],
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
