@@ -50,6 +50,17 @@ class MonthlyAverage {
   double get surplus => income - expense;
 }
 
+/// Rata-rata pengeluaran per kategori sejak [from] sampai bulan ini.
+class CategoryAverages {
+  final Month from;
+
+  /// Jumlah bulan pembagi, termasuk bulan berjalan.
+  final int months;
+  final Map<String, double> perMonth;
+
+  const CategoryAverages({required this.from, required this.months, required this.perMonth});
+}
+
 /// Perkiraan saldo tabungan pada akhir suatu tahun.
 class SavingsProjection {
   final int year;
@@ -274,6 +285,20 @@ class FinanceProvider extends ChangeNotifier {
       variableExpense: avg((s) => s.variableExpense),
       byCategory: categories,
     );
+  }
+
+  /// Rata-rata pengeluaran per kategori dari bulan pertama pencatatan sampai
+  /// bulan ini (termasuk bulan berjalan dan bulan yang kosong): total semua
+  /// pengeluaran kategori itu dibagi jumlah bulannya. Null bila belum ada data.
+  CategoryAverages? get categoryAverages {
+    final first = firstMonth;
+    if (first == null) return null;
+    final months = currentMonth.monthsSince(first) + 1;
+    final totals = <String, double>{};
+    for (var m = first; !m.isAfter(currentMonth); m = m.plus(1)) {
+      byCategory(m).forEach((k, v) => totals[k] = (totals[k] ?? 0) + v);
+    }
+    return CategoryAverages(from: first, months: months, perMonth: {for (final e in totals.entries) e.key: e.value / months});
   }
 
   /// Saldo tabungan sampai akhir bulan lalu: saldo yang diisi, ditambah sisa

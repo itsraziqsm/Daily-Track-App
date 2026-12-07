@@ -483,7 +483,7 @@ class _WalletButton extends StatelessWidget {
                 children: [
                   Text('Dompet Saya', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: c.ink)),
                   Text(
-                    'Tabungan, proyeksi, per kategori, rata-rata',
+                    'Tabungan, laporan bulan ini, rata-rata per kategori',
                     style: TextStyle(fontFamily: AppFonts.subtitle, fontSize: 11, fontWeight: FontWeight.w600, color: c.inkMuted),
                   ),
                 ],

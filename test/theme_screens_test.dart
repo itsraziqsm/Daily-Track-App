@@ -450,7 +450,7 @@ void main() {
       expect(find.byType(WalletScreen), findsOneWidget);
       expect(find.text('Saldo saat ini'), findsOneWidget);
       final walletList = find.descendant(of: find.byType(WalletScreen), matching: find.byType(Scrollable)).first;
-      await tester.scrollUntilVisible(find.text('RATA-RATA BULANAN'), 300, scrollable: walletList);
+      await tester.scrollUntilVisible(find.textContaining('RATA-RATA PER KATEGORI'), 300, scrollable: walletList);
       await shot('4f_dompet_saya_rinci');
       navigatorKey.currentState!.pop();
       await tester.pumpAndSettle();

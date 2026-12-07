@@ -91,6 +91,20 @@ void main() {
       expect(finance.summaryOf(const Month(2026, 8)).fixedExpense, 1500000);
     });
 
+    test('rata-rata per kategori: sejak bulan pertama sampai bulan ini, bulan kosong ikut dibagi', () async {
+      now = DateTime(2026, 11, 3);
+      await expense(DateTime(2026, 11, 3), 200000, 'Transportasi');
+      await expense(DateTime(2026, 11, 9), 90000, 'Hiburan');
+      now = DateTime(2026, 12, 5);
+      await expense(DateTime(2026, 12, 5), 100000, 'Transportasi');
+
+      final a = finance.categoryAverages!;
+      expect(a.from, const Month(2026, 11));
+      expect(a.months, 2, reason: 'November dan Desember yang sedang berjalan');
+      expect(a.perMonth['Transportasi'], 150000);
+      expect(a.perMonth['Hiburan'], 45000, reason: 'Desember tanpa hiburan tetap dihitung');
+    });
+
     test('rata-rata dari bulan yang sudah selesai saja, termasuk bulan tanpa pengeluaran', () async {
       now = DateTime(2026, 7, 1);
       await finance.setSalary(5000000);

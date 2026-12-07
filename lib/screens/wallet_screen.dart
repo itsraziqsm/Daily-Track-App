@@ -21,9 +21,12 @@ class WalletScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = AppColors.of(context);
     final finance = context.watch<FinanceProvider>();
-    final avg = finance.average;
-    final categories = finance.byCategory(month).entries.toList()..sort((a, b) => b.value.compareTo(a.value));
+    final report = finance.summaryOf(month);
+    final thisMonth = finance.byCategory(month);
+    final averages = finance.categoryAverages;
+    final categories = (averages?.perMonth.entries.toList() ?? [])..sort((a, b) => b.value.compareTo(a.value));
     final monthLabel = DateFormat('MMMM yyyy', 'id_ID').format(month.start);
+    final fromLabel = averages == null ? null : DateFormat('MMMM yyyy', 'id_ID').format(averages.from.start);
 
     return Scaffold(
       backgroundColor: c.bg,
@@ -39,18 +42,26 @@ class WalletScreen extends StatelessWidget {
           const SectionLabel('TABUNGAN'),
           _SavingsCard(finance: finance),
           const SizedBox(height: 22),
-          SectionLabel('PER KATEGORI · ${monthLabel.toUpperCase()}', trailing: avg.months > 0 ? 'vs rata-rata' : null),
-          if (categories.isEmpty) const SectionHint('Belum ada pengeluaran di bulan ini.'),
+          SectionLabel('LAPORAN ${monthLabel.toUpperCase()}'),
+          _MonthReportCard(report: report),
+          const SizedBox(height: 22),
+          SectionLabel(
+            fromLabel == null ? 'RATA-RATA PER KATEGORI' : 'RATA-RATA PER KATEGORI · DARI ${fromLabel.toUpperCase()}',
+          ),
+          if (averages != null)
+            SectionHint(
+              averages.months == 1
+                  ? 'Baru 1 bulan tercatat, jadi rata-ratanya sama dengan bulan ini.'
+                  : 'Total tiap kategori sejak $fromLabel dibagi ${averages.months} bulan, termasuk bulan ini.',
+            ),
+          if (categories.isEmpty) const SectionHint('Belum ada pengeluaran.'),
           for (final e in categories)
             _CategoryRow(
               category: e.key,
-              amount: e.value,
+              average: e.value,
               max: categories.first.value,
-              average: avg.byCategory[e.key] ?? 0,
+              thisMonth: thisMonth[e.key] ?? 0,
             ),
-          const SizedBox(height: 22),
-          const SectionLabel('RATA-RATA BULANAN'),
-          _AverageCard(average: avg),
         ],
       ),
     );
@@ -59,10 +70,10 @@ class WalletScreen extends StatelessWidget {
 
 class _CategoryRow extends StatelessWidget {
   final String category;
-  final double amount;
-  final double max;
   final double average;
-  const _CategoryRow({required this.category, required this.amount, required this.max, required this.average});
+  final double max;
+  final double thisMonth;
+  const _CategoryRow({required this.category, required this.average, required this.max, required this.thisMonth});
 
   @override
   Widget build(BuildContext context) {
@@ -77,14 +88,14 @@ class _CategoryRow extends StatelessWidget {
             textBaseline: TextBaseline.alphabetic,
             children: [
               Expanded(child: Text(category, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: c.ink))),
-              Text(formatRupiah(amount), style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: c.ink)),
+              Text('${formatRupiah(average)} / bulan', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: c.ink)),
             ],
           ),
           const SizedBox(height: 5),
-          TargetProgressBar(fraction: max <= 0 ? 0 : amount / max),
+          TargetProgressBar(fraction: max <= 0 ? 0 : average / max),
           const SizedBox(height: 3),
           Text(
-            average > 0 ? 'Rata-rata ${formatRupiah(average)} / bulan' : 'Belum ada rata-rata',
+            thisMonth > 0 ? 'Bulan ini ${formatRupiah(thisMonth)}' : 'Bulan ini belum ada',
             style: TextStyle(fontFamily: AppFonts.subtitle, fontSize: 10.5, fontWeight: FontWeight.w600, color: c.inkMuted2),
           ),
         ],
@@ -93,21 +104,21 @@ class _CategoryRow extends StatelessWidget {
   }
 }
 
-
-class _AverageCard extends StatelessWidget {
-  final MonthlyAverage average;
-  const _AverageCard({required this.average});
+/// Laporan bulan aktif: angka nyata sejauh ini, bukan rata-rata.
+class _MonthReportCard extends StatelessWidget {
+  final MonthSummary report;
+  const _MonthReportCard({required this.report});
 
   @override
   Widget build(BuildContext context) {
     final c = AppColors.of(context);
-    final a = average;
-    Widget line(String label, String value, {bool strong = false}) => Padding(
+    final r = report;
+    Widget line(String label, String value, {bool strong = false, Color? color}) => Padding(
           padding: const EdgeInsets.symmetric(vertical: 4),
           child: Row(
             children: [
               Expanded(child: Text(label, style: TextStyle(fontSize: 13, fontWeight: strong ? FontWeight.w800 : FontWeight.w600, color: strong ? c.ink : c.inkMuted3))),
-              Text(value, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: c.ink)),
+              Text(value, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: color ?? c.ink)),
             ],
           ),
         );
@@ -117,22 +128,21 @@ class _AverageCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            a.provisional ? 'Perkiraan dari bulan berjalan — belum ada bulan yang selesai' : 'Dari ${a.months} bulan yang sudah selesai',
-            style: TextStyle(fontFamily: AppFonts.subtitle, fontSize: 11, fontWeight: FontWeight.w600, color: c.inkMuted2),
-          ),
-          const SizedBox(height: 6),
-          line('Pendapatan', formatRupiah(a.income)),
-          line('Pengeluaran tetap', '−${formatRupiah(a.fixedExpense)}'),
-          line('Pengeluaran tidak tetap', '−${formatRupiah(a.variableExpense)}'),
+          line('Pendapatan', formatRupiah(r.income)),
+          line('Pengeluaran tetap', '−${formatRupiah(r.fixedExpense)}'),
+          line('Pengeluaran tidak tetap', '−${formatRupiah(r.variableExpense)}'),
           Divider(height: 14, color: c.line),
-          line('Sisa per bulan', formatRupiah(a.surplus), strong: true),
+          line(
+            'Sisa bulan ini',
+            r.surplus < 0 ? '−${formatRupiah(-r.surplus)}' : formatRupiah(r.surplus),
+            strong: true,
+            color: r.surplus < 0 ? c.orangeChipInk : null,
+          ),
         ],
       ),
     );
   }
 }
-
 
 class _SavingsCard extends StatelessWidget {
   final FinanceProvider finance;

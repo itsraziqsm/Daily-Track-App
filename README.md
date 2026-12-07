@@ -44,10 +44,13 @@ Tampilan mengikuti desain "Daily Track" (handoff dari claude.ai/design); isi tem
     pengeluaran tetap, dan transaksi. Bulan sebelumnya bisa dibuka lewat tombol bulan.
   - **Tarik dompet ke bawah** lalu lepas: hanya kartu dompet yang bergerak (menimpa isi di
     bawahnya, halaman tetap diam) dan memantul kembali seperti ketapel, lalu tombol **Dompet Saya**
-    muncul di atas dompet. Tarikan ke atas pada kartu tetap menggulir halaman. Dompet Saya berisi tabungan nyata dan proyeksinya, pengeluaran per kategori dibanding
-    rata-ratanya, dan rata-rata bulanan.
-  - **Rata-rata bulanan** dari bulan-bulan yang sudah selesai (bulan berjalan tidak ikut, kecuali
-    belum ada bulan yang selesai, sebagai perkiraan sementara).
+    muncul di atas dompet. Tarikan ke atas pada kartu tetap menggulir halaman. Dompet Saya berisi tabungan nyata dan proyeksinya,
+    lalu **laporan bulan aktif** (pendapatan, pengeluaran tetap dan tidak tetap, dan sisa bulan ini
+    dalam angka nyata), lalu **rata-rata per kategori** sejak bulan pertama pencatatan: total tiap
+    kategori dibagi jumlah bulan sampai bulan ini, termasuk bulan berjalan dan bulan yang kosong
+    (Nov Rp200 rb + Des Rp100 rb = Rp150 rb/bulan), dengan pengeluaran bulan ini sebagai pembanding.
+  - **Proyeksi tabungan** memakai sisa rata-rata dari bulan-bulan yang sudah selesai (bulan berjalan
+    tidak ikut, kecuali belum ada bulan yang selesai, sebagai perkiraan sementara).
   - **Saldo tabungan** = saldo yang diisi + sisa tiap bulan yang sudah selesai − penarikan
     tabungan. **Proyeksi** saldo di akhir tiap tahun sampai lima tahun ke depan, bila sisa per
     bulan tetap seperti rata-rata.
