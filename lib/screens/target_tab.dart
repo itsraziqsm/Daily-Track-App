@@ -24,17 +24,6 @@ class TargetTab extends StatefulWidget {
 class _TargetTabState extends State<TargetTab> {
   bool _showArchived = false;
 
-  /// Tombol cepat di kartu: catat/+1 untuk angka dan hitungan, "Sudah dibeli"
-  /// untuk target finansial yang dananya sudah cukup.
-  Widget? _actionFor(Target t, TargetProgress p) {
-    if (t.archived) return null;
-    return switch (t.kind) {
-      TargetKind.streak => null,
-      TargetKind.finance => p.status == TargetStatus.fundsAmple || p.status == TargetStatus.fundsEnough ? PurchaseButton(target: t, progress: p) : null,
-      _ => TargetEntryButton(target: t),
-    };
-  }
-
   @override
   Widget build(BuildContext context) {
     final c = AppColors.of(context);
@@ -52,7 +41,6 @@ class _TargetTabState extends State<TargetTab> {
             target: t,
             progress: targets.progressOf(t),
             onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => TargetDetailScreen(targetId: t.id))),
-            action: _actionFor(t, targets.progressOf(t)),
           ),
         );
 

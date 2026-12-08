@@ -47,8 +47,10 @@ String financeOutlook(Target t, TargetProgress p, DateTime today) {
   return 'Perkiraan cukup $months bulan lagi · $when';
 }
 
-/// Kartu target untuk tab Target: judul, status, angka saat ini, dan bar
-/// progres. [action] tampil di kanan bawah, mis. tombol +1.
+/// Kartu target: judul, status, dan angka saat ini. Kartunya sendiri
+/// menjadi bar progres: isian oranye lembut tumbuh dari kiri ke kanan sesuai
+/// progres, penuh saat tercapai. [action] tampil di kanan bawah (dipakai di
+/// halaman detail, mis. tombol Catat).
 class TargetCard extends StatelessWidget {
   final Target target;
   final TargetProgress progress;
@@ -69,18 +71,40 @@ class TargetCard extends StatelessWidget {
           ? (formatRupiahShort(t.targetValue), 'dibeli ${DateFormat('d MMM yyyy', 'id_ID').format(t.purchasedAt!)}')
           : (formatRupiahShort(progress.current), 'saldo dari ${formatRupiahShort(t.targetValue)}'),
     };
-    final highlighted = const {TargetStatus.achieved, TargetStatus.fundsAmple, TargetStatus.fundsEnough}.contains(progress.status);
+    final complete = const {TargetStatus.achieved, TargetStatus.fundsAmple, TargetStatus.fundsEnough}.contains(progress.status) || t.isPurchased;
+    final fraction = complete ? 1.0 : progress.fraction.clamp(0.0, 1.0);
 
-    return GestureDetector(
+    return Semantics(
+      value: '${(fraction * 100).round()}%',
+      child: GestureDetector(
       onTap: onTap,
       behavior: HitTestBehavior.opaque,
       child: Container(
-        padding: const EdgeInsets.fromLTRB(16, 15, 16, 15),
+        clipBehavior: Clip.antiAlias,
         decoration: BoxDecoration(
-          color: highlighted ? c.yellowBg : c.card,
-          border: Border.all(color: highlighted ? c.yellowBorder : c.line, width: 1.5),
+          color: c.card,
+          border: Border.all(color: complete ? c.orange.withValues(alpha: 0.55) : c.line, width: 1.5),
           borderRadius: BorderRadius.circular(18),
         ),
+        child: Stack(
+          children: [
+            Positioned.fill(
+              child: TweenAnimationBuilder<double>(
+                tween: Tween(end: fraction),
+                duration: const Duration(milliseconds: 600),
+                curve: Curves.easeOutCubic,
+                builder: (context, value, _) => Align(
+                  alignment: Alignment.centerLeft,
+                  child: FractionallySizedBox(
+                    widthFactor: value,
+                    heightFactor: 1,
+                    child: ColoredBox(color: targetFillColor(c)),
+                  ),
+                ),
+              ),
+            ),
+            Padding(
+        padding: const EdgeInsets.fromLTRB(16, 15, 16, 15),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -108,7 +132,7 @@ class TargetCard extends StatelessWidget {
                       // Di bawah judul, bukan di sampingnya, supaya status
                       // yang panjang tidak memeras judul.
                       const SizedBox(height: 6),
-                      TargetStatusChip(status: progress.status),
+                      TargetStatusChip(status: progress.status, outlined: true),
                     ],
                   ),
                 ),
@@ -126,8 +150,6 @@ class TargetCard extends StatelessWidget {
                 if (action != null) action!,
               ],
             ),
-            const SizedBox(height: 11),
-            TargetProgressBar(fraction: t.isPurchased ? 1 : progress.fraction),
             if (t.kind == TargetKind.finance && !t.isPurchased) ...[
               const SizedBox(height: 8),
               Text(
@@ -144,10 +166,18 @@ class TargetCard extends StatelessWidget {
             ],
           ],
         ),
+            ),
+          ],
+        ),
+      ),
       ),
     );
   }
 }
+
+/// Warna isian progres di kartu target: oranye tema yang dilembutkan, supaya
+/// teks gelap di atasnya tetap terbaca.
+Color targetFillColor(AppColors c) => Color.alphaBlend(c.orange.withValues(alpha: c.isDark ? 0.24 : 0.2), c.card);
 
 class TargetProgressBar extends StatelessWidget {
   final double fraction;
@@ -183,7 +213,10 @@ class TargetProgressBar extends StatelessWidget {
 /// Status target sebagai label berikon — tidak mengandalkan warna saja.
 class TargetStatusChip extends StatelessWidget {
   final TargetStatus status;
-  const TargetStatusChip({super.key, required this.status});
+
+  /// Garis tepi tipis, supaya chip tetap terlihat di atas isian progres.
+  final bool outlined;
+  const TargetStatusChip({super.key, required this.status, this.outlined = false});
 
   @override
   Widget build(BuildContext context) {
@@ -200,7 +233,11 @@ class TargetStatusChip extends StatelessWidget {
     };
     return Container(
       padding: const EdgeInsets.fromLTRB(7, 4, 9, 4),
-      decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(99)),
+      decoration: BoxDecoration(
+        color: bg,
+        border: outlined ? Border.all(color: ink.withValues(alpha: 0.22)) : null,
+        borderRadius: BorderRadius.circular(99),
+      ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [

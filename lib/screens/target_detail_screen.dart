@@ -154,33 +154,6 @@ Future<void> confirmUndoPurchase(BuildContext context, Target target) async {
   if (choice != null) await targets.undoPurchase(target);
 }
 
-/// Tombol "Sudah dibeli" di kartu target finansial yang dananya cukup.
-class PurchaseButton extends StatelessWidget {
-  final Target target;
-  final TargetProgress progress;
-  const PurchaseButton({super.key, required this.target, required this.progress});
-
-  @override
-  Widget build(BuildContext context) {
-    final c = AppColors.of(context);
-    return GestureDetector(
-      onTap: () => confirmPurchase(context, target, progress),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-        decoration: BoxDecoration(color: c.orange, borderRadius: BorderRadius.circular(11)),
-        child: const Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(LucideIcons.shoppingBag, size: 13, color: Colors.white),
-            SizedBox(width: 5),
-            Text('Sudah dibeli', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: Colors.white)),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
 class _FinanceBreakdown extends StatelessWidget {
   final Target target;
   final TargetProgress progress;
