@@ -77,7 +77,8 @@ Tampilan mengikuti desain "Daily Track" (handoff dari claude.ai/design); isi tem
   dimatikan).
 - **Tema khas** — tidak ada lagi mode terang/gelap; tiap tema punya palet sendiri. Pengaturan →
   Tampilan → Tema: *Ikuti perangkat* (Sol saat HP terang, Luna saat gelap), **Sol** (krem
-  terang, persis desain), atau **Luna** (cokelat hangat gelap). Pilihan tersimpan di database
+  terang, persis desain), **Luna** (cokelat hangat gelap), atau **Ocean Sandbar** (pasir pantai
+  dengan aksen biru dan toska; peringatan tetap merah koral lewat token `warning`). Pilihan tersimpan di database
   dan dibaca sebelum frame pertama; pilihan lama terang/gelap otomatis jadi Sol/Luna. Daftar
   tema ada di `lib/theme/app_themes.dart`, paletnya (`AppColors`, sebuah `ThemeExtension`) di
   `lib/theme/app_theme.dart`; widget mengambilnya lewat `AppColors.of(context)`, jadi tidak ada

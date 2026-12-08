@@ -115,7 +115,7 @@ class _TemplateEditorScreenState extends State<TemplateEditorScreen> {
             ),
             TextButton(
               onPressed: () => Navigator.of(context).pop(true),
-              child: Text('Hapus', style: TextStyle(color: c.orangeChipInk, fontWeight: FontWeight.w800)),
+              child: Text('Hapus', style: TextStyle(color: c.warningInk, fontWeight: FontWeight.w800)),
             ),
           ],
         );
@@ -210,7 +210,7 @@ class _TemplateEditorScreenState extends State<TemplateEditorScreen> {
               ),
               child: Text(
                 _canSave ? 'Simpan template' : 'Beri nama dan isi kegiatan',
-                style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: _canSave ? Colors.white : c.inkMuted2),
+                style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: _canSave ? c.onOrange : c.inkMuted2),
               ),
             ),
           ),
@@ -226,7 +226,7 @@ class _TemplateEditorScreenState extends State<TemplateEditorScreen> {
                   border: Border.all(color: c.line, width: 1.5),
                   borderRadius: BorderRadius.circular(16),
                 ),
-                child: Text('Hapus template ini', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: c.orangeChipInk)),
+                child: Text('Hapus template ini', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: c.warningInk)),
               ),
             ),
           ],
@@ -454,7 +454,7 @@ class _ActivitySheetState extends State<_ActivitySheet> {
                     ),
                     child: Text(
                       canSave ? 'Simpan kegiatan' : 'Isi nama kegiatan',
-                      style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: canSave ? Colors.white : c.inkMuted2),
+                      style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: canSave ? c.onOrange : c.inkMuted2),
                     ),
                   ),
                 ),

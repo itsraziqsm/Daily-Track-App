@@ -148,7 +148,7 @@ class _SkipReasonSheetState extends State<_SkipReasonSheet> {
                     style: TextStyle(
                       fontSize: 14,
                       fontWeight: FontWeight.w800,
-                      color: canConfirm ? Colors.white : c.inkMuted2,
+                      color: canConfirm ? c.onOrange : c.inkMuted2,
                     ),
                   ),
                 ),

@@ -81,7 +81,7 @@ class ChoiceRow extends StatelessWidget {
                       ? null
                       : radio
                           ? Container(width: 10, height: 10, decoration: BoxDecoration(shape: BoxShape.circle, color: c.ink))
-                          : const Icon(LucideIcons.check, size: 13, color: Colors.white),
+                          : Icon(LucideIcons.check, size: 13, color: c.onOrange),
                 )
               else
                 Icon(LucideIcons.chevronRight, size: 18, color: c.inkMuted2),

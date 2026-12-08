@@ -236,9 +236,9 @@ class TargetEntryButton extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(isCount ? LucideIcons.plus : LucideIcons.pencil, size: 13, color: Colors.white),
+            Icon(isCount ? LucideIcons.plus : LucideIcons.pencil, size: 13, color: c.onOrange),
             const SizedBox(width: 5),
-            Text(isCount ? '1' : 'Catat', style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: Colors.white)),
+            Text(isCount ? '1' : 'Catat', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: c.onOrange)),
           ],
         ),
       ),

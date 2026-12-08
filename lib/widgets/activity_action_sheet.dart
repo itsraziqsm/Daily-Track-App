@@ -267,7 +267,7 @@ class _ActivityHoldSheetState extends State<_ActivityHoldSheet> {
             fontFamily: AppFonts.subtitle,
             fontSize: 11.5,
             fontWeight: FontWeight.w600,
-            color: _alreadyPassed ? c.orangeChipInk : c.inkMuted,
+            color: _alreadyPassed ? c.warningInk : c.inkMuted,
             height: 1.35,
           ),
         ),

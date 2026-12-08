@@ -190,7 +190,7 @@ class SheetPrimaryButton extends StatelessWidget {
         ),
         child: Text(
           enabled ? label : disabledLabel,
-          style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: enabled ? Colors.white : c.inkMuted2),
+          style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: enabled ? c.onOrange : c.inkMuted2),
         ),
       ),
     );
@@ -219,7 +219,7 @@ class SheetSecondaryButton extends StatelessWidget {
           border: Border.all(color: c.line, width: 1.5),
           borderRadius: BorderRadius.circular(16),
         ),
-        child: Text(label, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: destructive ? c.orangeChipInk : c.inkMuted3)),
+        child: Text(label, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: destructive ? c.warningInk : c.inkMuted3)),
       ),
     );
   }

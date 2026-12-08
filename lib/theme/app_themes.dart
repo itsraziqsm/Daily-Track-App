@@ -40,7 +40,15 @@ class AppThemes {
     colors: AppColors.luna,
   );
 
-  static const all = [sol, luna];
+  static const ocean = AppThemeOption(
+    id: 'ocean',
+    name: 'Ocean Sandbar',
+    description: 'Pasir pantai dengan air biru kehijauan',
+    icon: LucideIcons.waves,
+    colors: AppColors.ocean,
+  );
+
+  static const all = [sol, luna, ocean];
 
   /// Tema dengan [id]; null untuk [system] atau id yang tidak dikenal.
   static AppThemeOption? byId(String id) => all.where((t) => t.id == id).firstOrNull;

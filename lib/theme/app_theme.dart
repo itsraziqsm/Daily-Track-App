@@ -80,6 +80,16 @@ class AppColors extends ThemeExtension<AppColors> {
   /// Warna dasar bayangan.
   final Color shadow;
 
+  /// Teks/ikon di atas warna [orange] penuh (tombol utama).
+  final Color onOrange;
+
+  /// Peringatan: terlambat, perlu dikejar, saldo minus, galat, hapus. Di
+  /// Sol/Luna sama dengan oranye; tema dengan aksen dingin memakai warna
+  /// hangat tersendiri supaya artinya tetap terbaca.
+  final Color warning;
+  final Color warningBg;
+  final Color warningInk;
+
   const AppColors({
     required this.brightness,
     required this.bg,
@@ -115,6 +125,10 @@ class AppColors extends ThemeExtension<AppColors> {
     required this.dayMuted,
     required this.navIdle,
     required this.shadow,
+    required this.onOrange,
+    required this.warning,
+    required this.warningBg,
+    required this.warningInk,
   });
 
   /// Tema Sol: krem terang.
@@ -153,6 +167,10 @@ class AppColors extends ThemeExtension<AppColors> {
     dayMuted: Color(0xFFD0C7B6),
     navIdle: Color(0xFF9C927F),
     shadow: Color(0xFF2B251E),
+    onOrange: Color(0xFFFFFFFF),
+    warning: Color(0xFFF0871F),
+    warningBg: Color(0xFFFFF1E2),
+    warningInk: Color(0xFFA2500C),
   );
 
   /// Tema Luna: cokelat gelap.
@@ -191,6 +209,52 @@ class AppColors extends ThemeExtension<AppColors> {
     dayMuted: Color(0xFF5E5549),
     navIdle: Color(0xFF7E7465),
     shadow: Color(0xFF000000),
+    onOrange: Color(0xFFFFFFFF),
+    warning: Color(0xFFF0871F),
+    warningBg: Color(0xFF3B2514),
+    warningInk: Color(0xFFFFAE6B),
+  );
+
+  /// Tema Ocean Sandbar: pasir pantai dengan air biru kehijauan.
+  static const ocean = AppColors(
+    brightness: Brightness.light,
+    bg: Color(0xFFF7F2E6),
+    card: Color(0xFFFFFFFF),
+    ink: Color(0xFF12354C),
+    inkMuted: Color(0xFF4B6577),
+    inkMuted2: Color(0xFF607887),
+    inkMuted3: Color(0xFF3D596C),
+    line: Color(0xFFE0E5E8),
+    lineSoft: Color(0xFFEBEEF0),
+    lineSoft2: Color(0xFFF3F5F6),
+    yellow: Color(0xFF2CCFC0),
+    yellowBg: Color(0xFFECFBF9),
+    yellowBorder: Color(0xFFC0F1EC),
+    yellowBorder2: Color(0xFF8BE5DC),
+    yellowChipBg: Color(0xFFD5F5F2),
+    yellowChipBorder: Color(0xFF96E7E0),
+    yellowInk: Color(0xFF0D3E3A),
+    yellowInk2: Color(0xFF166860),
+    yellowInk3: Color(0xFF166360),
+    onYellow: Color(0xFF0F443F),
+    orange: Color(0xFF0A7FA3),
+    orangeChipBg: Color(0xFFDFEEF3),
+    orangeChipInk: Color(0xFF086481),
+    cancelledDot: Color(0xFFDCDBD4),
+    cancelledDot2: Color(0xFFD0D2CC),
+    rowBg: Color(0xFFFCFAF6),
+    cardWarm: Color(0xFFF3FCFC),
+    cardCancelled: Color(0xFFFAF7EF),
+    inset: Color(0xFFF9F5EB),
+    track: Color(0xFFBBF0EB),
+    iconFaint: Color(0xFFC5C8C4),
+    dayMuted: Color(0xFFC0C5C1),
+    navIdle: Color(0xFF788C99),
+    shadow: Color(0xFF12354C),
+    onOrange: Color(0xFFFFFFFF),
+    warning: Color(0xFFFF6B57),
+    warningBg: Color(0xFFFFECE8),
+    warningInk: Color(0xFFB3321F),
   );
 
   bool get isDark => brightness == Brightness.dark;
@@ -240,6 +304,10 @@ class AppColors extends ThemeExtension<AppColors> {
       dayMuted: c(dayMuted, other.dayMuted),
       navIdle: c(navIdle, other.navIdle),
       shadow: c(shadow, other.shadow),
+      onOrange: c(onOrange, other.onOrange),
+      warning: c(warning, other.warning),
+      warningBg: c(warningBg, other.warningBg),
+      warningInk: c(warningInk, other.warningInk),
     );
   }
 }
@@ -255,7 +323,8 @@ ThemeData buildAppTheme(AppColors colors) {
     extensions: [colors],
     colorScheme: base.colorScheme.copyWith(
       primary: colors.orange,
-      onPrimary: Colors.white,
+      onPrimary: colors.onOrange,
+      error: colors.warning,
       secondary: colors.yellow,
       onSecondary: colors.onYellow,
       surface: colors.card,

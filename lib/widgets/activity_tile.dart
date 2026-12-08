@@ -204,7 +204,7 @@ class ActivityTile extends StatelessWidget {
                                         fontFamily: AppFonts.subtitle,
                                         fontSize: 11,
                                         fontWeight: FontWeight.w600,
-                                        color: isLate ? c.orange : c.inkMuted,
+                                        color: isLate ? c.warningInk : c.inkMuted,
                                       ),
                                     ),
                                   ),
@@ -244,7 +244,7 @@ class ActivityTile extends StatelessWidget {
                               background: c.card,
                               styleOf: (m) => switch (m) {
                                 StatusMark.check => StatusMarkStyle(ring: c.yellow, fill: c.yellow, ink: Colors.white),
-                                StatusMark.late => StatusMarkStyle(ring: c.orange, fill: c.orange, ink: Colors.white),
+                                StatusMark.late => StatusMarkStyle(ring: c.warning, fill: c.warning, ink: Colors.white),
                                 // Dibatalkan tanpa isian: silang di lingkaran
                                 // kosong. Cincinnya sewarna silang, sedikit
                                 // lebih gelap dari cincin kosong, supaya

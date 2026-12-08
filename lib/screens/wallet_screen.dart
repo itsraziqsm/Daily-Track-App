@@ -136,7 +136,7 @@ class _MonthReportCard extends StatelessWidget {
             'Sisa bulan ini',
             r.surplus < 0 ? '−${formatRupiah(-r.surplus)}' : formatRupiah(r.surplus),
             strong: true,
-            color: r.surplus < 0 ? c.orangeChipInk : null,
+            color: r.surplus < 0 ? c.warningInk : null,
           ),
         ],
       ),

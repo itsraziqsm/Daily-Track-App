@@ -21,7 +21,8 @@ void main() {
     expect(AppThemes.luna.colors, same(AppColors.luna));
     expect(AppThemes.byId('sol'), AppThemes.sol);
     expect(AppThemes.byId(AppThemes.system), isNull);
-    expect(AppThemes.normalize('ocean'), AppThemes.system, reason: 'tema tak dikenal kembali ke ikuti perangkat');
+    expect(AppThemes.byId('ocean'), AppThemes.ocean);
+    expect(AppThemes.normalize('pluto'), AppThemes.system, reason: 'tema tak dikenal kembali ke ikuti perangkat');
   });
 
   test('pilihan lama terang/gelap pindah ke Sol/Luna', () async {

@@ -12,7 +12,7 @@ import '../theme/app_theme.dart';
 /// hari itu belum punya log.
 Color? historyDotColor(AppColors c, List<DailyLog>? logs) {
   if (logs == null || logs.isEmpty) return null;
-  if (logs.any((l) => l.status == LogStatus.late)) return c.orange;
+  if (logs.any((l) => l.status == LogStatus.late)) return c.warning;
   if (logs.any((l) => l.status == LogStatus.cancelled)) return c.cancelledDot2;
   return c.yellow;
 }

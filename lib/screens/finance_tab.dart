@@ -315,10 +315,10 @@ class _SummaryCard extends StatelessWidget {
           const SizedBox(height: 4),
           Text(
             formatRupiah(s.surplus),
-            style: TextStyle(fontFamily: AppFonts.title, fontSize: 28, fontWeight: FontWeight.w800, letterSpacing: -0.8, color: negative ? c.orangeChipInk : c.ink),
+            style: TextStyle(fontFamily: AppFonts.title, fontSize: 28, fontWeight: FontWeight.w800, letterSpacing: -0.8, color: negative ? c.warningInk : c.ink),
           ),
           if (negative)
-            Text('Pengeluaran melebihi pendapatan', style: TextStyle(fontFamily: AppFonts.subtitle, fontSize: 11.5, fontWeight: FontWeight.w700, color: c.orangeChipInk)),
+            Text('Pengeluaran melebihi pendapatan', style: TextStyle(fontFamily: AppFonts.subtitle, fontSize: 11.5, fontWeight: FontWeight.w700, color: c.warningInk)),
           const SizedBox(height: 14),
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -447,9 +447,9 @@ class _ActionButton extends StatelessWidget {
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(icon, size: 15, color: primary ? Colors.white : c.inkMuted3),
+            Icon(icon, size: 15, color: primary ? c.onOrange : c.inkMuted3),
             const SizedBox(width: 6),
-            Text(label, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: primary ? Colors.white : c.inkMuted3)),
+            Text(label, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: primary ? c.onOrange : c.inkMuted3)),
           ],
         ),
       ),
@@ -653,7 +653,7 @@ class _InstallmentCard extends StatelessWidget {
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                     decoration: BoxDecoration(color: c.orange, borderRadius: BorderRadius.circular(99)),
-                    child: const Text('Bayar', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: Colors.white)),
+                    child: Text('Bayar', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: c.onOrange)),
                   ),
                 ],
               ],

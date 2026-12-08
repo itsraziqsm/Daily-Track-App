@@ -59,7 +59,7 @@ class SettingsScreen extends StatelessWidget {
                   width: 20,
                   height: 20,
                   decoration: BoxDecoration(shape: BoxShape.circle, color: c.orange),
-                  child: const Icon(LucideIcons.check, size: 12, color: Colors.white),
+                  child: Icon(LucideIcons.check, size: 12, color: c.onOrange),
                 ),
                 const SizedBox(width: 13),
                 Expanded(

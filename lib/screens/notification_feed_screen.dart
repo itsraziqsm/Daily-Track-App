@@ -55,7 +55,7 @@ class _NotifCard extends StatelessWidget {
     };
     final dot = switch (log.status) {
       LogStatus.done => c.yellow,
-      LogStatus.late => c.orange,
+      LogStatus.late => c.warning,
       LogStatus.cancelled => c.cancelledDot2,
     };
     final border = log.status == LogStatus.late ? c.yellowBorder2 : c.line;

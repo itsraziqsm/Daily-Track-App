@@ -224,8 +224,8 @@ class TargetStatusChip extends StatelessWidget {
     final (label, icon, bg, ink) = switch (status) {
       TargetStatus.achieved => ('Tercapai', LucideIcons.check, c.yellowChipBg, c.yellowInk),
       TargetStatus.onTrack => ('Sesuai jalur', LucideIcons.trendingUp, c.rowBg, c.inkMuted3),
-      TargetStatus.behind => ('Perlu dikejar', LucideIcons.triangleAlert, c.orangeChipBg, c.orangeChipInk),
-      TargetStatus.missed => ('Lewat tenggat', LucideIcons.clock, c.orangeChipBg, c.orangeChipInk),
+      TargetStatus.behind => ('Perlu dikejar', LucideIcons.triangleAlert, c.warningBg, c.warningInk),
+      TargetStatus.missed => ('Lewat tenggat', LucideIcons.clock, c.warningBg, c.warningInk),
       TargetStatus.ongoing => ('Berjalan', LucideIcons.circleDot, c.rowBg, c.inkMuted3),
       TargetStatus.fundsAmple => ('Dana sangat mencukupi', LucideIcons.circleCheckBig, c.yellowChipBg, c.yellowInk),
       TargetStatus.fundsEnough => ('Dana cukup', LucideIcons.check, c.yellowChipBg, c.yellowInk2),
