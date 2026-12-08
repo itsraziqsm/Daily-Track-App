@@ -21,7 +21,9 @@ void main() {
     expect(AppThemes.luna.colors, same(AppColors.luna));
     expect(AppThemes.byId('sol'), AppThemes.sol);
     expect(AppThemes.byId(AppThemes.system), isNull);
-    expect(AppThemes.byId('ocean'), AppThemes.ocean);
+    expect(AppThemes.byId('soren'), AppThemes.soren);
+    expect(AppThemes.byId('parvata'), AppThemes.parvata);
+    expect(AppThemes.normalize('ocean'), 'soren', reason: 'Ocean Sandbar berganti nama jadi Soren');
     expect(AppThemes.normalize('pluto'), AppThemes.system, reason: 'tema tak dikenal kembali ke ikuti perangkat');
   });
 

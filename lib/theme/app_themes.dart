@@ -40,15 +40,23 @@ class AppThemes {
     colors: AppColors.luna,
   );
 
-  static const ocean = AppThemeOption(
-    id: 'ocean',
-    name: 'Ocean Sandbar',
-    description: 'Pasir pantai dengan air biru kehijauan',
+  static const soren = AppThemeOption(
+    id: 'soren',
+    name: 'Soren',
+    description: 'Pasir pantai dengan air biru kehijauan, seperti Raja Ampat',
     icon: LucideIcons.waves,
-    colors: AppColors.ocean,
+    colors: AppColors.soren,
   );
 
-  static const all = [sol, luna, ocean];
+  static const parvata = AppThemeOption(
+    id: 'parvata',
+    name: 'Parvata',
+    description: 'Biru kabut dengan pucuk willow, seperti pegunungan',
+    icon: LucideIcons.mountain,
+    colors: AppColors.parvata,
+  );
+
+  static const all = [sol, luna, soren, parvata];
 
   /// Tema bawaan yang tampil langsung di lembar Tema.
   static const defaults = [sol, luna];
@@ -59,8 +67,15 @@ class AppThemes {
   /// Tema dengan [id]; null untuk [system] atau id yang tidak dikenal.
   static AppThemeOption? byId(String id) => all.where((t) => t.id == id).firstOrNull;
 
-  /// Id yang valid: tema yang dikenal, atau [system].
-  static String normalize(String? id) => id != null && byId(id) != null ? id : system;
+  /// Nama lama tema yang sudah diganti.
+  static const _renamed = {'ocean': 'soren'};
+
+  /// Id yang valid: tema yang dikenal (nama lama ikut dipetakan), atau
+  /// [system].
+  static String normalize(String? id) {
+    id = _renamed[id] ?? id;
+    return id != null && byId(id) != null ? id : system;
+  }
 
   /// Membaca pilihan lama "themeMode" (light/dark/system) dari versi
   /// sebelum tema khas.

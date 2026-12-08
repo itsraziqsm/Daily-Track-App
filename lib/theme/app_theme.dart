@@ -215,8 +215,9 @@ class AppColors extends ThemeExtension<AppColors> {
     warningInk: Color(0xFFFFAE6B),
   );
 
-  /// Tema Ocean Sandbar: pasir pantai dengan air biru kehijauan.
-  static const ocean = AppColors(
+  /// Tema Soren (bahasa Biak: laut), terinspirasi Raja Ampat: pasir pantai
+  /// dengan air biru kehijauan.
+  static const soren = AppColors(
     brightness: Brightness.light,
     bg: Color(0xFFF7F2E6),
     card: Color(0xFFFFFFFF),
@@ -251,6 +252,48 @@ class AppColors extends ThemeExtension<AppColors> {
     dayMuted: Color(0xFFC0C5C1),
     navIdle: Color(0xFF788C99),
     shadow: Color(0xFF12354C),
+    onOrange: Color(0xFFFFFFFF),
+    warning: Color(0xFFFF6B57),
+    warningBg: Color(0xFFFFECE8),
+    warningInk: Color(0xFFB3321F),
+  );
+
+  /// Tema Parvata (Sanskerta: gunung): biru kabut dengan pucuk willow.
+  static const parvata = AppColors(
+    brightness: Brightness.light,
+    bg: Color(0xFFF2F6F9),
+    card: Color(0xFFFFFFFF),
+    ink: Color(0xFF1C2B3D),
+    inkMuted: Color(0xFF596471),
+    inkMuted2: Color(0xFF6E7783),
+    inkMuted3: Color(0xFF4C5866),
+    line: Color(0xFFE1E3E6),
+    lineSoft: Color(0xFFECEDEF),
+    lineSoft2: Color(0xFFF4F4F5),
+    yellow: Color(0xFFB5D334),
+    yellowBg: Color(0xFFF8FBED),
+    yellowBorder: Color(0xFFE9F2C2),
+    yellowBorder2: Color(0xFFD6E78F),
+    yellowChipBg: Color(0xFFF0F6D6),
+    yellowChipBorder: Color(0xFFDAE99A),
+    yellowInk: Color(0xFF363F10),
+    yellowInk2: Color(0xFF576519),
+    yellowInk3: Color(0xFF53621F),
+    onYellow: Color(0xFF3F4A12),
+    orange: Color(0xFF3A76B0),
+    orangeChipBg: Color(0xFFE5EDF5),
+    orangeChipInk: Color(0xFF2F608F),
+    cancelledDot: Color(0xFFD8DEE2),
+    cancelledDot2: Color(0xFFCED3D9),
+    rowBg: Color(0xFFFAFCFD),
+    cardWarm: Color(0xFFFBFDF4),
+    cardCancelled: Color(0xFFF7F9FB),
+    inset: Color(0xFFF5F8FA),
+    track: Color(0xFFE7F1BE),
+    iconFaint: Color(0xFFC3C9D0),
+    dayMuted: Color(0xFFBFC5CC),
+    navIdle: Color(0xFF838C97),
+    shadow: Color(0xFF1C2B3D),
     onOrange: Color(0xFFFFFFFF),
     warning: Color(0xFFFF6B57),
     warningBg: Color(0xFFFFECE8),

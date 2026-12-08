@@ -602,7 +602,8 @@ void main() {
       await tester.tap(find.text('Pilih tema lainnya'));
       await shot('9a_tema_lainnya');
       expect(find.byType(ThemeGalleryScreen), findsOneWidget);
-      expect(find.text('Ocean Sandbar'), findsOneWidget);
+      expect(find.text('Soren'), findsOneWidget);
+      expect(find.text('Parvata'), findsOneWidget);
       nav.pop();
 
       showSkipReasonDialog(context, '${provider.activities.first.startTime} · ${provider.activities.first.title}');
