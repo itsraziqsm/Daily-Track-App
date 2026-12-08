@@ -94,7 +94,7 @@ class SettingsScreen extends StatelessWidget {
           const SizedBox(height: 11),
           _RuleRow(
             label: 'Tema',
-            sub: themeDescription(provider.themeId),
+            sub: 'Warna aplikasi',
             value: themeLabel(provider.themeId),
             onTap: () async {
               final picked = await showThemeSheet(context, provider.themeId);

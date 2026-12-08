@@ -9,7 +9,6 @@ import '../screens/theme_gallery_screen.dart';
 /// Nama pilihan tema untuk ditampilkan, termasuk "Ikuti perangkat".
 String themeLabel(String id) => AppThemes.byId(id)?.name ?? 'Ikuti perangkat';
 
-String themeDescription(String id) => AppThemes.byId(id)?.description ?? 'Sol saat perangkat terang, Luna saat gelap';
 
 /// Modal pemilih tema: Ikuti perangkat, Sol, dan Luna, ditambah tema khas
 /// yang sedang dipakai bila ada. Tombol "Pilih tema lainnya" membuka
@@ -51,7 +50,7 @@ Future<String?> showThemeSheet(BuildContext context, String current) async {
 
 const _more = '_more';
 
-/// Baris pilihan tema: pratinjau warna, nama, keterangan, dan tanda pilih.
+/// Baris pilihan tema: pratinjau warna, ikon, nama, dan tanda pilih.
 /// Tanpa [onTap], mengetuknya menutup lembar dengan id tema ini.
 class ThemeOptionRow extends StatelessWidget {
   final String id;
@@ -87,20 +86,12 @@ class ThemeOptionRow extends StatelessWidget {
               ],
               const SizedBox(width: 12),
               Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                child: Row(
                   children: [
-                    Row(
-                      children: [
-                        Icon(icon, size: 14, color: selected ? c.ink : c.inkMuted2),
-                        const SizedBox(width: 6),
-                        Text(themeLabel(id), style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, letterSpacing: -0.2, color: c.ink)),
-                      ],
-                    ),
-                    const SizedBox(height: 3),
-                    Text(
-                      themeDescription(id),
-                      style: TextStyle(fontFamily: AppFonts.subtitle, fontSize: 11.5, fontWeight: FontWeight.w600, color: c.inkMuted),
+                    Icon(icon, size: 16, color: selected ? c.ink : c.inkMuted2),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(themeLabel(id), style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700, letterSpacing: -0.2, color: c.ink)),
                     ),
                   ],
                 ),
