@@ -26,7 +26,7 @@ Future<String?> showThemeSheet(BuildContext context, String current) async {
         children: [
           const SheetTitle('Tema', subtitle: 'Tiap tema punya warnanya sendiri'),
           const SizedBox(height: 16),
-          _ThemeRow(
+          ThemeOptionRow(
             id: AppThemes.system,
             icon: LucideIcons.smartphone,
             swatches: const [AppColors.sol, AppColors.luna],
@@ -34,7 +34,7 @@ Future<String?> showThemeSheet(BuildContext context, String current) async {
           ),
           for (final t in [...AppThemes.defaults, if (custom != null) custom]) ...[
             const SizedBox(height: 9),
-            _ThemeRow(id: t.id, icon: t.icon, swatches: [t.colors], selected: current == t.id),
+            ThemeOptionRow(id: t.id, icon: t.icon, swatches: [t.colors], selected: current == t.id),
           ],
           const SizedBox(height: 14),
           SheetSecondaryButton(label: 'Pilih tema lainnya', onTap: () => Navigator.of(context).pop(_more)),
@@ -51,13 +51,17 @@ Future<String?> showThemeSheet(BuildContext context, String current) async {
 
 const _more = '_more';
 
-class _ThemeRow extends StatelessWidget {
+/// Baris pilihan tema: pratinjau warna, nama, keterangan, dan tanda pilih.
+/// Tanpa [onTap], mengetuknya menutup lembar dengan id tema ini.
+class ThemeOptionRow extends StatelessWidget {
   final String id;
   final IconData icon;
   final List<AppColors> swatches;
   final bool selected;
 
-  const _ThemeRow({required this.id, required this.icon, required this.swatches, required this.selected});
+  final VoidCallback? onTap;
+
+  const ThemeOptionRow({super.key, required this.id, required this.icon, required this.swatches, required this.selected, this.onTap});
 
   @override
   Widget build(BuildContext context) {
@@ -66,7 +70,7 @@ class _ThemeRow extends StatelessWidget {
       button: true,
       selected: selected,
       child: GestureDetector(
-        onTap: () => Navigator.of(context).pop(id),
+        onTap: onTap ?? () => Navigator.of(context).pop(id),
         behavior: HitTestBehavior.opaque,
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
