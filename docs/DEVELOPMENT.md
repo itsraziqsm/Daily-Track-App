@@ -26,7 +26,8 @@ lib/
     cancellation_log_screen.dart # Pengaturan → Lainnya → Log pembatalan
     settings_screen.dart         # Pengaturan (dibuka dari ikon profil)
     auth_settings_screen.dart    # Pengaturan → Autentikasi
-    finance_tab.dart             # Keuangan: dompet, pengeluaran tetap, transaksi
+    finance_tab.dart             # Keuangan: dompet dan riwayat transaksi
+    fixed_costs_screen.dart      # Tetap & cicilan (dibuka dari kartu dompet)
     wallet_screen.dart           # Dompet Saya: tabungan & proyeksi, per kategori, rata-rata
     notification_feed_screen.dart
   widgets/                       # ActivityTile, sheet alasan batal / zona waktu / tema, ring chart

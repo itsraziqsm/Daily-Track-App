@@ -46,6 +46,7 @@ import 'package:grou/screens/template_editor_screen.dart';
 import 'package:grou/theme/app_theme.dart';
 import 'package:grou/theme/app_themes.dart';
 import 'package:grou/screens/theme_gallery_screen.dart';
+import 'package:grou/screens/fixed_costs_screen.dart';
 import 'package:grou/utils/app_time.dart';
 import 'package:grou/widgets/sheet_parts.dart';
 import 'package:grou/widgets/skip_reason_dialog.dart';
@@ -403,10 +404,17 @@ void main() {
       await tester.scrollUntilVisible(find.text('Freelance desain'), 300, scrollable: financeList);
       await shot('4a_keuangan_transaksi');
 
-      // Saklar Pengeluaran tetap / Cicilan.
-      await tester.scrollUntilVisible(find.byType(SegmentedSwitch), -300, scrollable: financeList);
+      // Tab Keuangan hanya berisi riwayat transaksi; pengeluaran tetap dan
+      // cicilan dibuka dengan mengetuk kartu dompet.
+      expect(find.byType(SegmentedSwitch), findsNothing);
+      expect(find.text('RIWAYAT TRANSAKSI'), findsOneWidget);
+      tester.state<ScrollableState>(financeList).position.jumpTo(0);
+      await tester.pumpAndSettle();
+      await tester.tap(find.textContaining('PROYEKSI'));
+      await shot('4s_tetap_cicilan');
+      expect(find.byType(FixedCostsScreen), findsOneWidget);
       expect(find.text('Kos'), findsOneWidget);
-      expect(find.text('Cicilan motor'), findsNothing, reason: 'cicilan pindah ke tab Cicilan');
+      expect(find.text('Cicilan motor'), findsNothing, reason: 'cicilan ada di tab Cicilan');
       await tester.tap(find.text('Cicilan'));
       await tester.pump(const Duration(milliseconds: 160));
       if (_screenshots) {
@@ -421,13 +429,13 @@ void main() {
       await shot('4q_sheet_cicilan');
       navigatorKey.currentState!.pop();
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Utang ke Budi').first);
+      await tester.tap(find.text('Utang ke Budi'));
       await shot('4r_sheet_bayar_utang');
       navigatorKey.currentState!.pop();
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Pengeluaran tetap'));
+      navigatorKey.currentState!.pop();
       await tester.pumpAndSettle();
-      await tester.scrollUntilVisible(find.text('Freelance desain'), 300, scrollable: financeList);
+      expect(find.byType(FixedCostsScreen), findsNothing);
       expect(find.text('Dompet Saya'), findsNothing, reason: 'tombol baru muncul setelah dompet ditarik');
 
       // Tarik dompet ke bawah: tahan di tengah tarikan untuk tangkapan
