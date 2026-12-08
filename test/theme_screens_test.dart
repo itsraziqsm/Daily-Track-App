@@ -45,6 +45,7 @@ import 'package:grou/widgets/target_sheets.dart';
 import 'package:grou/screens/template_editor_screen.dart';
 import 'package:grou/theme/app_theme.dart';
 import 'package:grou/theme/app_themes.dart';
+import 'package:grou/screens/theme_gallery_screen.dart';
 import 'package:grou/utils/app_time.dart';
 import 'package:grou/widgets/sheet_parts.dart';
 import 'package:grou/widgets/skip_reason_dialog.dart';
@@ -598,6 +599,10 @@ void main() {
 
       showThemeSheet(context, mode.id);
       await shot('9_sheet_tema');
+      await tester.tap(find.text('Pilih tema lainnya'));
+      await shot('9a_tema_lainnya');
+      expect(find.byType(ThemeGalleryScreen), findsOneWidget);
+      expect(find.text('Ocean Sandbar'), findsOneWidget);
       nav.pop();
 
       showSkipReasonDialog(context, '${provider.activities.first.startTime} · ${provider.activities.first.title}');

@@ -4,37 +4,52 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../theme/app_theme.dart';
 import '../theme/app_themes.dart';
 import 'sheet_parts.dart';
+import '../screens/theme_gallery_screen.dart';
 
 /// Nama pilihan tema untuk ditampilkan, termasuk "Ikuti perangkat".
 String themeLabel(String id) => AppThemes.byId(id)?.name ?? 'Ikuti perangkat';
 
 String themeDescription(String id) => AppThemes.byId(id)?.description ?? 'Sol saat perangkat terang, Luna saat gelap';
 
-/// Modal pemilih tema. Mengembalikan id tema terpilih, atau null bila
-/// ditutup tanpa memilih.
-Future<String?> showThemeSheet(BuildContext context, String current) {
-  return showModalBottomSheet<String>(
+/// Modal pemilih tema: Ikuti perangkat, Sol, dan Luna, ditambah tema khas
+/// yang sedang dipakai bila ada. Tombol "Pilih tema lainnya" membuka
+/// [ThemeGalleryScreen]. Mengembalikan id tema terpilih, atau null bila
+/// ditutup tanpa memilih (atau pindah ke halaman tema lainnya).
+Future<String?> showThemeSheet(BuildContext context, String current) async {
+  final picked = await showModalBottomSheet<String>(
     context: context,
     backgroundColor: Colors.transparent,
     isScrollControlled: true,
-    builder: (context) => SheetScaffold(
-      children: [
-        const SheetTitle('Tema', subtitle: 'Tiap tema punya warnanya sendiri'),
-        const SizedBox(height: 16),
-        _ThemeRow(
-          id: AppThemes.system,
-          icon: LucideIcons.smartphone,
-          swatches: const [AppColors.sol, AppColors.luna],
-          selected: current == AppThemes.system,
-        ),
-        for (final t in AppThemes.all) ...[
-          const SizedBox(height: 9),
-          _ThemeRow(id: t.id, icon: t.icon, swatches: [t.colors], selected: current == t.id),
+    builder: (context) {
+      final custom = AppThemes.extras.where((t) => t.id == current).firstOrNull;
+      return SheetScaffold(
+        children: [
+          const SheetTitle('Tema', subtitle: 'Tiap tema punya warnanya sendiri'),
+          const SizedBox(height: 16),
+          _ThemeRow(
+            id: AppThemes.system,
+            icon: LucideIcons.smartphone,
+            swatches: const [AppColors.sol, AppColors.luna],
+            selected: current == AppThemes.system,
+          ),
+          for (final t in [...AppThemes.defaults, if (custom != null) custom]) ...[
+            const SizedBox(height: 9),
+            _ThemeRow(id: t.id, icon: t.icon, swatches: [t.colors], selected: current == t.id),
+          ],
+          const SizedBox(height: 14),
+          SheetSecondaryButton(label: 'Pilih tema lainnya', onTap: () => Navigator.of(context).pop(_more)),
         ],
-      ],
-    ),
+      );
+    },
   );
+  if (picked != _more) return picked;
+  if (context.mounted) {
+    await Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ThemeGalleryScreen()));
+  }
+  return null;
 }
+
+const _more = '_more';
 
 class _ThemeRow extends StatelessWidget {
   final String id;

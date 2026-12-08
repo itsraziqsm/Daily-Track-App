@@ -50,6 +50,12 @@ class AppThemes {
 
   static const all = [sol, luna, ocean];
 
+  /// Tema bawaan yang tampil langsung di lembar Tema.
+  static const defaults = [sol, luna];
+
+  /// Tema khas lainnya, dipilih dari halaman "Pilih tema lainnya".
+  static List<AppThemeOption> get extras => all.where((t) => !defaults.contains(t)).toList();
+
   /// Tema dengan [id]; null untuk [system] atau id yang tidak dikenal.
   static AppThemeOption? byId(String id) => all.where((t) => t.id == id).firstOrNull;
 
