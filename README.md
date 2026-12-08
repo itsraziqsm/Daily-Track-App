@@ -39,6 +39,15 @@ Tampilan mengikuti desain "Daily Track" (handoff dari claude.ai/design); isi tem
   - **Pengeluaran tetap** (kos, cicilan, langganan) diisi sekali dan otomatis terhitung tiap
     bulan; mengubah jumlahnya berlaku mulai bulan ini. **Pengeluaran tidak tetap** dicatat per
     transaksi dengan kategori.
+  - **Saklar Pengeluaran tetap / Cicilan** di atas daftar (bergeser saat pindah tab), dengan total
+    tab di bawahnya. Cicilan ada dua jenis:
+    - **Terikat**: nominal per bulan + tenor + bulan mulai; total dihitung, otomatis masuk
+      pengeluaran tetap tiap bulan dan berhenti setelah tenor (mis. "3/12 bulan · sisa Rp2,7 jt").
+      Tenor boleh dikosongkan lalu diisi nanti; bisa ditandai lunas.
+    - **Tidak terikat**: total utang, dibayar kapan saja dengan nominal bebas. Tiap pembayaran
+      dicatat sebagai pengeluaran tidak tetap bulan itu; lunas otomatis saat terbayar penuh.
+    - Pengeluaran tetap lama berkategori "Cicilan & utang" yang masih berjalan otomatis pindah ke
+      tab Cicilan (database v9), tanpa tenor.
   - Halaman utamanya ringkas: **dompet** (proyeksi sisa bulan berjalan, atau sisa bulan yang sudah
     lewat: pendapatan − pengeluaran tetap / tidak tetap), tombol pengeluaran & pemasukan,
     pengeluaran tetap, dan transaksi. Bulan sebelumnya bisa dibuka lewat tombol bulan.

@@ -19,6 +19,7 @@ import 'package:grou/screens/finance_tab.dart';
 import 'package:grou/screens/wallet_screen.dart';
 import 'package:grou/widgets/activity_tile.dart';
 import 'package:grou/widgets/finance_sheets.dart';
+import 'package:grou/widgets/segmented_switch.dart';
 import 'package:grou/widgets/lock_screen.dart';
 import 'package:grou/models/target.dart';
 import 'package:grou/providers/agenda_provider.dart';
@@ -169,7 +170,12 @@ Future<void> _seedFinance(FinanceProvider finance) async {
   await db.setSetting('savings.openingMonth', start.key);
   await db.saveRecurringExpense(RecurringExpense(title: 'Kos', category: 'Tempat tinggal', amount: 1500000, from: start));
   await db.saveRecurringExpense(RecurringExpense(title: 'Internet', category: 'Tagihan & utilitas', amount: 350000, from: start));
-  await db.saveRecurringExpense(RecurringExpense(title: 'Cicilan motor', category: 'Cicilan & utang', amount: 900000, from: now.plus(-2)));
+  await db.saveRecurringExpense(
+      RecurringExpense(title: 'Cicilan motor', category: 'Cicilan & utang', amount: 900000, from: now.plus(-2), until: now.plus(9), installment: true));
+  await db.saveRecurringExpense(RecurringExpense(title: 'Paylater', category: 'Cicilan & utang', amount: 250000, from: now.plus(-1), installment: true));
+  final debtId = await db.saveDebt(Debt(title: 'Utang ke Budi', total: 2000000, createdAt: start.start));
+  await db.addFinanceEntry(
+      FinanceEntry(kind: FinanceEntryKind.expense, date: now.start, amount: 500000, category: 'Cicilan & utang', note: 'Utang ke Budi', debtId: debtId));
   for (var i = 0; i <= 3; i++) {
     final m = start.plus(i);
     final spends = [
@@ -396,6 +402,32 @@ void main() {
       final financeList = find.descendant(of: find.byType(FinanceTab), matching: find.byType(Scrollable)).first;
       await tester.scrollUntilVisible(find.text('Freelance desain'), 300, scrollable: financeList);
       await shot('4a_keuangan_transaksi');
+
+      // Saklar Pengeluaran tetap / Cicilan.
+      await tester.scrollUntilVisible(find.byType(SegmentedSwitch), -300, scrollable: financeList);
+      expect(find.text('Kos'), findsOneWidget);
+      expect(find.text('Cicilan motor'), findsNothing, reason: 'cicilan pindah ke tab Cicilan');
+      await tester.tap(find.text('Cicilan'));
+      await tester.pump(const Duration(milliseconds: 160));
+      if (_screenshots) {
+        await expectLater(find.byType(MaterialApp), matchesGoldenFile('screenshots/${mode.name}_4p_keuangan_cicilan_geser.png'));
+      }
+      await shot('4p_keuangan_cicilan');
+      expect(find.text('Kos'), findsNothing);
+      expect(find.text('3/12 bulan · sisa Rp8,1 jt'), findsOneWidget);
+      expect(find.text('Terbayar Rp500.000 dari Rp2 jt'), findsOneWidget);
+      expect(find.textContaining('Rp1.150.000 / bulan · sisa'), findsOneWidget);
+      showInstallmentSheet(navigatorKey.currentContext!);
+      await shot('4q_sheet_cicilan');
+      navigatorKey.currentState!.pop();
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Utang ke Budi').first);
+      await shot('4r_sheet_bayar_utang');
+      navigatorKey.currentState!.pop();
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Pengeluaran tetap'));
+      await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(find.text('Freelance desain'), 300, scrollable: financeList);
       expect(find.text('Dompet Saya'), findsNothing, reason: 'tombol baru muncul setelah dompet ditarik');
 
       // Tarik dompet ke bawah: tahan di tengah tarikan untuk tangkapan

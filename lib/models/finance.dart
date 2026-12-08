@@ -89,7 +89,10 @@ class FinanceEntry {
   final String? category;
   final String? note;
 
-  FinanceEntry({this.id = 0, required this.kind, required DateTime date, required this.amount, this.category, this.note})
+  /// Utang (cicilan tidak terikat) yang dibayar oleh pengeluaran ini.
+  final int? debtId;
+
+  FinanceEntry({this.id = 0, required this.kind, required DateTime date, required this.amount, this.category, this.note, this.debtId})
       : date = DateTime(date.year, date.month, date.day);
 
   static String _key(DateTime d) =>
@@ -102,6 +105,7 @@ class FinanceEntry {
         'amount': amount,
         'category': category,
         'note': note,
+        'debtId': debtId,
       };
 
   factory FinanceEntry.fromMap(Map<String, Object?> map) => FinanceEntry(
@@ -111,11 +115,16 @@ class FinanceEntry {
         amount: (map['amount'] as num).toDouble(),
         category: map['category'] as String?,
         note: map['note'] as String?,
+        debtId: map['debtId'] as int?,
       );
 }
 
 /// Pengeluaran tetap: dihitung otomatis setiap bulan dari [from] sampai
 /// [until] (inklusif; null berarti masih berjalan).
+///
+/// Cicilan terikat ([installment]) memakai mesin yang sama: nominal per
+/// bulan, mulai [from], dan tenor = jumlah bulan sampai [until]. Tanpa
+/// [until], cicilannya berjalan sampai ditandai lunas.
 class RecurringExpense {
   final int id;
   final String title;
@@ -123,12 +132,49 @@ class RecurringExpense {
   final double amount;
   final Month from;
   final Month? until;
+  final bool installment;
 
-  const RecurringExpense({this.id = 0, required this.title, required this.category, required this.amount, required this.from, this.until});
+  const RecurringExpense({
+    this.id = 0,
+    required this.title,
+    required this.category,
+    required this.amount,
+    required this.from,
+    this.until,
+    this.installment = false,
+  });
 
   bool activeIn(Month m) => !m.isBefore(from) && (until == null || !m.isAfter(until!));
 
-  RecurringExpense copyWith({int? id, String? title, String? category, double? amount, Month? from, Month? until, bool clearUntil = false}) =>
+  /// Jumlah bulan cicilan; null bila tanpa tenor.
+  int? get tenor => until == null ? null : until!.monthsSince(from) + 1;
+
+  /// Berapa bulan yang sudah terbayar sampai akhir bulan [m].
+  int paidMonthsBy(Month m) {
+    final n = m.monthsSince(from) + 1;
+    if (n <= 0) return 0;
+    final t = tenor;
+    return t == null || n < t ? n : t;
+  }
+
+  /// Sisa yang belum terbayar setelah bulan [m]; null bila tanpa tenor.
+  double? remainingAfter(Month m) {
+    final t = tenor;
+    return t == null ? null : (t - paidMonthsBy(m)) * amount;
+  }
+
+  double? get total => tenor == null ? null : tenor! * amount;
+
+  RecurringExpense copyWith({
+    int? id,
+    String? title,
+    String? category,
+    double? amount,
+    Month? from,
+    Month? until,
+    bool clearUntil = false,
+    bool? installment,
+  }) =>
       RecurringExpense(
         id: id ?? this.id,
         title: title ?? this.title,
@@ -136,6 +182,7 @@ class RecurringExpense {
         amount: amount ?? this.amount,
         from: from ?? this.from,
         until: clearUntil ? null : (until ?? this.until),
+        installment: installment ?? this.installment,
       );
 
   Map<String, Object?> toMap() => {
@@ -145,6 +192,7 @@ class RecurringExpense {
         'amount': amount,
         'fromMonth': from.key,
         'untilMonth': until?.key,
+        'installment': installment ? 1 : 0,
       };
 
   factory RecurringExpense.fromMap(Map<String, Object?> map) => RecurringExpense(
@@ -154,5 +202,39 @@ class RecurringExpense {
         amount: (map['amount'] as num).toDouble(),
         from: Month.parse(map['fromMonth'] as String),
         until: map['untilMonth'] == null ? null : Month.parse(map['untilMonth'] as String),
+        installment: (map['installment'] as int? ?? 0) == 1,
+      );
+}
+
+/// Cicilan tidak terikat: utang sebesar [total] tanpa jadwal maupun nominal
+/// minimal. Tiap pembayaran dicatat sebagai pengeluaran tidak tetap yang
+/// menunjuk ke utang ini ([FinanceEntry.debtId]).
+class Debt {
+  final int id;
+  final String title;
+  final String category;
+  final double total;
+  final DateTime createdAt;
+
+  Debt({this.id = 0, required this.title, this.category = 'Cicilan & utang', required this.total, required DateTime createdAt})
+      : createdAt = DateTime(createdAt.year, createdAt.month, createdAt.day);
+
+  Debt copyWith({String? title, double? total}) =>
+      Debt(id: id, title: title ?? this.title, category: category, total: total ?? this.total, createdAt: createdAt);
+
+  Map<String, Object?> toMap() => {
+        'id': id,
+        'title': title,
+        'category': category,
+        'total': total,
+        'createdAt': FinanceEntry._key(createdAt),
+      };
+
+  factory Debt.fromMap(Map<String, Object?> map) => Debt(
+        id: map['id'] as int,
+        title: map['title'] as String,
+        category: map['category'] as String,
+        total: (map['total'] as num).toDouble(),
+        createdAt: DateTime.parse(map['createdAt'] as String),
       );
 }

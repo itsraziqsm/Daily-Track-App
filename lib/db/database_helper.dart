@@ -43,7 +43,7 @@ class DatabaseHelper {
     final path = pathOverride ?? join(await getDatabasesPath(), 'jadwal_harian.db');
     return openDatabase(
       path,
-      version: 8,
+      version: 9,
       onCreate: (db, version) async {
         await db.execute(_createLogs);
         await db.execute(_createSettings);
@@ -87,6 +87,17 @@ class DatabaseHelper {
           final columns = await db.rawQuery('PRAGMA table_info(agenda_items)');
           if (columns.isNotEmpty && !columns.any((c) => c['name'] == 'activityId')) {
             await db.execute('ALTER TABLE agenda_items ADD COLUMN activityId INTEGER');
+          }
+        }
+        // v9: cicilan. Database v6–v8 sudah punya tabel keuangan versi lama.
+        if (oldVersion >= 6 && oldVersion < 9) {
+          await _addColumnIfMissing(db, 'recurring_expenses', 'installment', 'INTEGER NOT NULL DEFAULT 0');
+          await _addColumnIfMissing(db, 'finance_entries', 'debtId', 'INTEGER');
+          await db.execute(_createDebts);
+          // Pengeluaran tetap "Cicilan & utang" yang masih berjalan pindah ke
+          // tab Cicilan, tanpa tenor sampai diisi.
+          if ((await db.rawQuery('PRAGMA table_info(recurring_expenses)')).isNotEmpty) {
+            await db.update('recurring_expenses', {'installment': 1}, where: "category = 'Cicilan & utang' AND untilMonth IS NULL");
           }
         }
       },
@@ -207,7 +218,8 @@ class DatabaseHelper {
         date TEXT NOT NULL,
         amount REAL NOT NULL,
         category TEXT,
-        note TEXT
+        note TEXT,
+        debtId INTEGER
       )
     ''');
     await db.execute('''
@@ -217,9 +229,28 @@ class DatabaseHelper {
         category TEXT NOT NULL,
         amount REAL NOT NULL,
         fromMonth TEXT NOT NULL,
-        untilMonth TEXT
+        untilMonth TEXT,
+        installment INTEGER NOT NULL DEFAULT 0
       )
     ''');
+    await db.execute(_createDebts);
+  }
+
+  static const _createDebts = '''
+    CREATE TABLE IF NOT EXISTS debts (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      title TEXT NOT NULL,
+      category TEXT NOT NULL,
+      total REAL NOT NULL,
+      createdAt TEXT NOT NULL
+    )
+  ''';
+
+  static Future<void> _addColumnIfMissing(Database db, String table, String column, String definition) async {
+    final columns = await db.rawQuery('PRAGMA table_info($table)');
+    if (columns.isNotEmpty && !columns.any((c) => c['name'] == column)) {
+      await db.execute('ALTER TABLE $table ADD COLUMN $column $definition');
+    }
   }
 
   Future<void> _seedDefaultTemplate(Database db) async {
@@ -530,5 +561,29 @@ class DatabaseHelper {
   Future<void> deleteRecurringExpense(int id) async {
     final db = await database;
     await db.delete('recurring_expenses', where: 'id = ?', whereArgs: [id]);
+  }
+
+  Future<List<Debt>> debts() async {
+    final db = await database;
+    final rows = await db.query('debts', orderBy: 'createdAt, id');
+    return rows.map(Debt.fromMap).toList();
+  }
+
+  Future<int> saveDebt(Debt debt) async {
+    final db = await database;
+    final map = debt.toMap()..remove('id');
+    if (debt.id == 0) return db.insert('debts', map);
+    await db.update('debts', map, where: 'id = ?', whereArgs: [debt.id]);
+    return debt.id;
+  }
+
+  /// Menghapus utang. Pembayarannya tetap tercatat sebagai pengeluaran biasa,
+  /// karena uangnya memang sudah keluar.
+  Future<void> deleteDebt(int id) async {
+    final db = await database;
+    await db.transaction((txn) async {
+      await txn.update('finance_entries', {'debtId': null}, where: 'debtId = ?', whereArgs: [id]);
+      await txn.delete('debts', where: 'id = ?', whereArgs: [id]);
+    });
   }
 }

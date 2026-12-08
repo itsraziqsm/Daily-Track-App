@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:grou/db/database_helper.dart';
 import 'package:grou/models/finance.dart';
@@ -199,6 +201,49 @@ void main() {
       expect(sent, hasLength(1));
     });
 
+    test('cicilan terikat: tenor, progres, sisa, dan tandai lunas', () async {
+      now = DateTime(2026, 9, 15);
+      await finance.saveRecurring(const RecurringExpense(
+        title: 'Motor', category: 'Cicilan & utang', amount: 300000, from: Month(2026, 7), until: Month(2027, 6), installment: true));
+      await finance.saveRecurring(const RecurringExpense(title: 'Kos', category: 'Tempat tinggal', amount: 1000000, from: Month(2026, 7)));
+      final motor = finance.installmentsIn(const Month(2026, 9)).single;
+      expect(motor.tenor, 12);
+      expect(motor.paidMonthsBy(const Month(2026, 9)), 3);
+      expect(motor.remainingAfter(const Month(2026, 9)), 2700000);
+      expect(finance.fixedIn(const Month(2026, 9)).single.title, 'Kos');
+      expect(finance.summaryOf(const Month(2026, 9)).fixedExpense, 1300000, reason: 'cicilan tetap dihitung pengeluaran tetap');
+      expect(finance.installmentSummaryOf(const Month(2026, 9)).perMonth, 300000);
+      expect(finance.installmentsIn(const Month(2027, 7)), isEmpty, reason: 'berhenti setelah tenor');
+
+      // Mengubah nominal cicilan tidak memecah barisnya.
+      await finance.saveRecurring(motor.copyWith(amount: 350000));
+      expect(finance.recurring.where((r) => r.installment), hasLength(1));
+
+      await finance.markInstallmentPaid(finance.installmentsIn(const Month(2026, 9)).single);
+      expect(finance.installmentsIn(const Month(2026, 9)), hasLength(1), reason: 'bulan ini masih dihitung');
+      expect(finance.installmentsIn(const Month(2026, 10)), isEmpty);
+    });
+
+    test('utang tidak terikat: bayar kapan saja, lunas otomatis, hapus tetap menyimpan pembayaran', () async {
+      now = DateTime(2026, 9, 15);
+      final debt = await finance.saveDebt(Debt(title: 'Budi', total: 1000000, createdAt: DateTime(2026, 9, 1)));
+      await finance.payDebt(debt, 400000, date: DateTime(2026, 9, 10));
+      expect(finance.paidOf(debt), 400000);
+      expect(finance.summaryOf(const Month(2026, 9)).variableExpense, 400000);
+      expect(finance.installmentSummaryOf(const Month(2026, 9)).remaining, 600000);
+
+      now = DateTime(2026, 10, 5);
+      await finance.payDebt(debt, 600000);
+      expect(finance.debtsIn(const Month(2026, 10)).single.title, 'Budi', reason: 'lunas bulan ini masih tampil');
+      expect(finance.debtsIn(const Month(2026, 11)), isEmpty);
+      expect(finance.installmentSummaryOf(const Month(2026, 10)).remaining, 0);
+
+      await finance.deleteDebt(debt);
+      expect(finance.debts, isEmpty);
+      expect(finance.entriesIn(const Month(2026, 10)).single.debtId, isNull);
+      expect(finance.summaryOf(const Month(2026, 10)).variableExpense, 600000);
+    });
+
     test('mengisi saldo nyata mengganti titik awal hitungan', () async {
       now = DateTime(2026, 7, 1);
       await finance.setSalary(5000000);
@@ -207,5 +252,35 @@ void main() {
       await finance.setBalance(7500000);
       expect(finance.balance, 7500000);
     });
+  });
+
+  test('migrasi v8 → v9: pengeluaran tetap "Cicilan & utang" yang berjalan pindah ke Cicilan', () async {
+    final dir = await Directory.systemTemp.createTemp('grou_mig9');
+    final path = '${dir.path}/v8.db';
+    final old = await databaseFactory.openDatabase(path, options: OpenDatabaseOptions(
+      version: 8,
+      onCreate: (db, _) async {
+        await db.execute('CREATE TABLE finance_entries (id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT NOT NULL, date TEXT NOT NULL, amount REAL NOT NULL, category TEXT, note TEXT)');
+        await db.execute('CREATE TABLE recurring_expenses (id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT NOT NULL, category TEXT NOT NULL, amount REAL NOT NULL, fromMonth TEXT NOT NULL, untilMonth TEXT)');
+      },
+    ));
+    await old.insert('recurring_expenses', {'title': 'Motor', 'category': 'Cicilan & utang', 'amount': 900000, 'fromMonth': '2026-01'});
+    await old.insert('recurring_expenses', {'title': 'HP lama', 'category': 'Cicilan & utang', 'amount': 200000, 'fromMonth': '2025-01', 'untilMonth': '2025-12'});
+    await old.insert('recurring_expenses', {'title': 'Kos', 'category': 'Tempat tinggal', 'amount': 1500000, 'fromMonth': '2026-01'});
+    await old.insert('finance_entries', {'kind': 'expense', 'date': '2026-02-03', 'amount': 50000, 'category': 'Hiburan'});
+    await old.close();
+
+    DatabaseHelper.pathOverride = path;
+    await DatabaseHelper.instance.resetForTest();
+    final rows = {for (final r in await DatabaseHelper.instance.recurringExpenses()) r.title: r};
+    expect(rows['Motor']!.installment, isTrue);
+    expect(rows['Motor']!.tenor, isNull, reason: 'tenor diisi belakangan');
+    expect(rows['HP lama']!.installment, isFalse, reason: 'yang sudah berhenti dibiarkan');
+    expect(rows['Kos']!.installment, isFalse);
+    expect((await DatabaseHelper.instance.financeEntries()).single.debtId, isNull);
+    expect(await DatabaseHelper.instance.debts(), isEmpty);
+    DatabaseHelper.pathOverride = inMemoryDatabasePath;
+    await DatabaseHelper.instance.resetForTest();
+    await dir.delete(recursive: true);
   });
 }

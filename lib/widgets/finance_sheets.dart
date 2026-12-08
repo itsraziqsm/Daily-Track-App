@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
 
 import '../models/finance.dart';
@@ -7,6 +9,7 @@ import '../providers/finance_provider.dart';
 import '../theme/app_theme.dart';
 import '../utils/number_format.dart';
 import '../utils/rupiah_input.dart';
+import 'segmented_switch.dart';
 import 'sheet_parts.dart';
 
 Future<void> _show(BuildContext context, Widget sheet) => showModalBottomSheet<void>(
@@ -89,6 +92,7 @@ class _EntrySheetState extends State<_EntrySheet> {
       amount: parseRupiah(_amount.text)!,
       category: _isExpense ? _category : null,
       note: note.isEmpty ? null : note,
+      debtId: widget.entry?.debtId,
     );
     if (widget.entry == null) {
       await finance.addEntry(entry);
@@ -237,6 +241,351 @@ class _RecurringSheetState extends State<_RecurringSheet> {
           const SizedBox(height: 10),
           SheetSecondaryButton(label: 'Hentikan mulai bulan ini', destructive: true, onTap: _stop),
         ],
+      ],
+    );
+  }
+}
+
+String _monthLabel(Month m) => DateFormat('MMMM yyyy', 'id_ID').format(m.start);
+
+/// Menambah cicilan, atau menyunting cicilan terikat ([installment]) maupun
+/// utang tidak terikat ([debt]).
+Future<void> showInstallmentSheet(BuildContext context, {RecurringExpense? installment, Debt? debt}) =>
+    _show(context, _InstallmentSheet(installment: installment, debt: debt));
+
+class _InstallmentSheet extends StatefulWidget {
+  final RecurringExpense? installment;
+  final Debt? debt;
+  const _InstallmentSheet({this.installment, this.debt});
+
+  @override
+  State<_InstallmentSheet> createState() => _InstallmentSheetState();
+}
+
+class _InstallmentSheetState extends State<_InstallmentSheet> {
+  static const _tenorPresets = [3, 6, 12, 24];
+
+  late bool _bound = widget.debt == null;
+  late final _title = TextEditingController(text: widget.installment?.title ?? widget.debt?.title ?? '');
+  late final _amount = TextEditingController(text: _initial(widget.installment?.amount));
+  late final _total = TextEditingController(text: _initial(widget.debt?.total));
+  late final _tenor = TextEditingController(text: widget.installment?.tenor?.toString() ?? '');
+  late Month _from;
+
+  @override
+  void initState() {
+    super.initState();
+    _from = widget.installment?.from ?? context.read<FinanceProvider>().currentMonth;
+  }
+
+  bool get _isNew => widget.installment == null && widget.debt == null;
+  int? get _tenorValue {
+    final n = int.tryParse(_tenor.text.trim());
+    return n == null || n <= 0 ? null : n;
+  }
+
+  bool get _valid {
+    if (_title.text.trim().isEmpty) return false;
+    return _bound ? (parseRupiah(_amount.text) ?? 0) > 0 : (parseRupiah(_total.text) ?? 0) > 0;
+  }
+
+  @override
+  void dispose() {
+    _title.dispose();
+    _amount.dispose();
+    _total.dispose();
+    _tenor.dispose();
+    super.dispose();
+  }
+
+  Future<void> _save() async {
+    final finance = context.read<FinanceProvider>();
+    final title = _title.text.trim();
+    if (_bound) {
+      final tenor = _tenorValue;
+      await finance.saveRecurring(RecurringExpense(
+        id: widget.installment?.id ?? 0,
+        title: title,
+        category: widget.installment?.category ?? 'Cicilan & utang',
+        amount: parseRupiah(_amount.text)!,
+        from: _from,
+        until: tenor == null ? null : _from.plus(tenor - 1),
+        installment: true,
+      ));
+    } else {
+      final total = parseRupiah(_total.text)!;
+      final d = widget.debt;
+      await finance.saveDebt(d == null ? Debt(title: title, total: total, createdAt: finance.today) : d.copyWith(title: title, total: total));
+    }
+    if (mounted) Navigator.of(context).pop();
+  }
+
+  Future<void> _markPaid() async {
+    final finance = context.read<FinanceProvider>();
+    final e = widget.installment!;
+    final choice = await showConfirmDialog(
+      context,
+      title: 'Tandai lunas?',
+      message: '"${e.title}" dihitung sampai bulan ini saja, lalu berhenti.',
+      actions: const {'paid': 'Tandai lunas'},
+    );
+    if (choice == null) return;
+    await finance.markInstallmentPaid(e);
+    if (mounted) Navigator.of(context).pop();
+  }
+
+  Future<void> _delete() async {
+    final finance = context.read<FinanceProvider>();
+    final bound = widget.installment;
+    final choice = await showConfirmDialog(
+      context,
+      title: bound != null ? 'Hapus cicilan ini?' : 'Hapus utang ini?',
+      message: bound != null
+          ? '"${bound.title}" dihapus dari semua bulan, termasuk bulan-bulan yang sudah lewat. Pakai "Tandai lunas" bila cicilannya sudah selesai.'
+          : '"${widget.debt!.title}" dihapus. Pembayaran yang sudah dicatat tetap tercatat sebagai pengeluaran.',
+      actions: const {'delete': 'Hapus'},
+    );
+    if (choice == null) return;
+    if (bound != null) {
+      await finance.deleteRecurring(bound);
+    } else {
+      await finance.deleteDebt(widget.debt!);
+    }
+    if (mounted) Navigator.of(context).pop();
+  }
+
+  Widget _monthStepper(AppColors c, Month now) {
+    Widget arrow(IconData icon, String tooltip, VoidCallback? onTap) => IconButton(
+          tooltip: tooltip,
+          visualDensity: VisualDensity.compact,
+          icon: Icon(icon, size: 18, color: onTap == null ? c.lineSoft : c.orange),
+          onPressed: onTap,
+        );
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+      decoration: BoxDecoration(color: c.card, border: Border.all(color: c.line, width: 1.5), borderRadius: BorderRadius.circular(15)),
+      child: Row(
+        children: [
+          arrow(LucideIcons.chevronLeft, 'Bulan sebelumnya', () => setState(() => _from = _from.plus(-1))),
+          Expanded(
+            child: Text(
+              _monthLabel(_from),
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: c.ink),
+            ),
+          ),
+          // Cicilan bisa dijadwalkan sampai setahun ke depan.
+          arrow(LucideIcons.chevronRight, 'Bulan berikutnya', _from.isBefore(now.plus(12)) ? () => setState(() => _from = _from.plus(1)) : null),
+        ],
+      ),
+    );
+  }
+
+  String _boundSummary(Month now) {
+    final amount = parseRupiah(_amount.text) ?? 0;
+    final tenor = _tenorValue;
+    if (tenor == null) return 'Tanpa tenor: dihitung tiap bulan sampai ditandai lunas.';
+    final last = _from.plus(tenor - 1);
+    final total = 'Total ${formatRupiah(amount * tenor)}';
+    if (last.isBefore(now)) return '$total · sudah lunas ${_monthLabel(last)}';
+    return '$total · cicilan terakhir ${_monthLabel(last)}';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = AppColors.of(context);
+    final now = context.watch<FinanceProvider>().currentMonth;
+    final fieldStyle = TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: c.ink);
+    return SheetScaffold(
+      children: [
+        SheetTitle(
+          _isNew ? 'Tambah cicilan' : (_bound ? 'Edit cicilan' : 'Edit utang'),
+          subtitle: _bound
+              ? 'Nominal tetap tiap bulan, dihitung otomatis sebagai pengeluaran tetap sampai tenornya selesai'
+              : 'Tanpa jadwal dan tanpa nominal minimal. Tiap pembayaran dicatat sebagai pengeluaran bulan itu',
+        ),
+        if (_isNew) ...[
+          const SizedBox(height: 14),
+          SegmentedSwitch(labels: const ['Terikat', 'Tidak terikat'], index: _bound ? 0 : 1, onChanged: (i) => setState(() => _bound = i == 0)),
+        ],
+        const SizedBox(height: 14),
+        TextField(
+          controller: _title,
+          autofocus: _isNew,
+          onChanged: (_) => setState(() {}),
+          decoration: sheetInputDecoration(c, _bound ? 'Nama, mis. Cicilan motor' : 'Nama, mis. Utang ke Budi'),
+          style: fieldStyle,
+        ),
+        const SizedBox(height: 16),
+        if (_bound) ...[
+          const SheetLabel('NOMINAL PER BULAN'),
+          _RupiahField(controller: _amount, onChanged: (_) => setState(() {})),
+          const SizedBox(height: 16),
+          const SheetLabel('TENOR'),
+          Row(
+            children: [
+              for (final n in _tenorPresets) ...[
+                Expanded(
+                  child: SheetChip(
+                    compact: true,
+                    label: '$n bln',
+                    selected: _tenorValue == n,
+                    onTap: () => setState(() => _tenor.text = '$n'),
+                  ),
+                ),
+                const SizedBox(width: 6),
+              ],
+              SizedBox(
+                width: 92,
+                child: TextField(
+                  controller: _tenor,
+                  keyboardType: TextInputType.number,
+                  inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(3)],
+                  onChanged: (_) => setState(() {}),
+                  textAlign: TextAlign.center,
+                  decoration: sheetInputDecoration(c, 'Bulan').copyWith(isDense: true),
+                  style: fieldStyle,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Text('Kosongkan bila tenornya belum tahu.', style: TextStyle(fontFamily: AppFonts.subtitle, fontSize: 11, fontWeight: FontWeight.w600, color: c.inkMuted2)),
+          const SizedBox(height: 16),
+          const SheetLabel('MULAI'),
+          _monthStepper(c, now),
+          const SizedBox(height: 12),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 10),
+            decoration: BoxDecoration(color: c.yellowBg, border: Border.all(color: c.yellowBorder), borderRadius: BorderRadius.circular(12)),
+            child: Text(_boundSummary(now), style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: c.yellowInk)),
+          ),
+        ] else ...[
+          const SheetLabel('TOTAL UTANG'),
+          _RupiahField(controller: _total, onChanged: (_) => setState(() {})),
+        ],
+        const SizedBox(height: 20),
+        SheetPrimaryButton(label: 'Simpan', disabledLabel: _bound ? 'Isi nama dan nominalnya' : 'Isi nama dan totalnya', onTap: _valid ? _save : null),
+        if (widget.installment != null) ...[
+          const SizedBox(height: 10),
+          SheetSecondaryButton(label: 'Tandai lunas bulan ini', onTap: _markPaid),
+        ],
+        if (!_isNew) ...[
+          const SizedBox(height: 10),
+          SheetSecondaryButton(label: _bound ? 'Hapus cicilan' : 'Hapus utang', destructive: true, onTap: _delete),
+        ],
+      ],
+    );
+  }
+}
+
+/// Mencatat pembayaran utang tidak terikat, beserta riwayatnya.
+Future<void> showDebtSheet(BuildContext context, {required Debt debt}) => _show(context, _DebtSheet(debt: debt));
+
+class _DebtSheet extends StatefulWidget {
+  final Debt debt;
+  const _DebtSheet({required this.debt});
+
+  @override
+  State<_DebtSheet> createState() => _DebtSheetState();
+}
+
+class _DebtSheetState extends State<_DebtSheet> {
+  final _amount = TextEditingController();
+  late DateTime _date;
+
+  @override
+  void initState() {
+    super.initState();
+    _date = context.read<FinanceProvider>().today;
+  }
+
+  @override
+  void dispose() {
+    _amount.dispose();
+    super.dispose();
+  }
+
+  Future<void> _pickDate() async {
+    final picked = await showDatePicker(context: context, initialDate: _date, firstDate: DateTime(2020), lastDate: DateTime(2100));
+    if (picked != null) setState(() => _date = picked);
+  }
+
+  Future<void> _pay() async {
+    await context.read<FinanceProvider>().payDebt(widget.debt, parseRupiah(_amount.text)!, date: _date);
+    if (mounted) Navigator.of(context).pop();
+  }
+
+  void _edit() {
+    final nav = Navigator.of(context);
+    final parent = nav.context;
+    nav.pop();
+    showInstallmentSheet(parent, debt: widget.debt);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = AppColors.of(context);
+    final finance = context.watch<FinanceProvider>();
+    final debt = finance.debts.where((d) => d.id == widget.debt.id).firstOrNull ?? widget.debt;
+    final paid = finance.paidOf(debt);
+    final left = debt.total - paid;
+    final payments = finance.paymentsOf(debt);
+    final amount = parseRupiah(_amount.text) ?? 0;
+    return SheetScaffold(
+      children: [
+        SheetTitle(debt.title, subtitle: 'Terbayar ${formatRupiah(paid)} dari ${formatRupiah(debt.total)}'),
+        const SizedBox(height: 10),
+        ClipRRect(
+          borderRadius: BorderRadius.circular(99),
+          child: LinearProgressIndicator(
+            value: debt.total <= 0 ? 1 : (paid / debt.total).clamp(0.0, 1.0),
+            minHeight: 7,
+            color: left <= 0 ? c.yellowInk2 : c.orange,
+            backgroundColor: c.track,
+          ),
+        ),
+        const SizedBox(height: 16),
+        if (left > 0) ...[
+          const SheetLabel('CATAT PEMBAYARAN'),
+          _RupiahField(controller: _amount, autofocus: true, onChanged: (_) => setState(() {})),
+          const SizedBox(height: 9),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              SheetChip(
+                label: 'Lunasi ${formatRupiah(left)}',
+                selected: amount == left,
+                onTap: () => setState(() => _amount.text = formatNumber(left)),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          SheetFieldBox(label: 'Tanggal', value: DateFormat('EEEE, d MMMM yyyy', 'id_ID').format(_date), onTap: _pickDate),
+          const SizedBox(height: 16),
+          SheetPrimaryButton(label: 'Bayar', disabledLabel: 'Isi jumlah pembayaran', onTap: amount > 0 ? _pay : null),
+        ] else
+          Text('Utang ini sudah lunas.', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: c.yellowInk2)),
+        if (payments.isNotEmpty) ...[
+          const SizedBox(height: 18),
+          const SheetLabel('RIWAYAT PEMBAYARAN'),
+          for (final p in payments)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 6),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(DateFormat('d MMMM yyyy', 'id_ID').format(p.date), style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: c.inkMuted3)),
+                  ),
+                  Text(formatRupiah(p.amount), style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: c.ink)),
+                ],
+              ),
+            ),
+        ],
+        const SizedBox(height: 10),
+        SheetSecondaryButton(label: 'Edit nama dan total', onTap: _edit),
       ],
     );
   }

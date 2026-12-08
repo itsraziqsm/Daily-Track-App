@@ -61,6 +61,18 @@ class CategoryAverages {
   const CategoryAverages({required this.from, required this.months, required this.perMonth});
 }
 
+/// Ringkasan tab Cicilan untuk satu bulan.
+class InstallmentSummary {
+  /// Cicilan terikat yang jatuh tempo bulan itu.
+  final double perMonth;
+
+  /// Sisa yang belum terbayar setelah bulan itu: cicilan terikat bertenor
+  /// ditambah sisa utang tidak terikat.
+  final double remaining;
+
+  const InstallmentSummary({required this.perMonth, required this.remaining});
+}
+
 /// Perkiraan saldo tabungan pada akhir suatu tahun.
 class SavingsProjection {
   final int year;
@@ -97,6 +109,7 @@ class FinanceProvider extends ChangeNotifier {
   List<SalaryChange> _salary = [];
   List<FinanceEntry> _entries = [];
   List<RecurringExpense> _recurring = [];
+  List<Debt> _debts = [];
   double _opening = 0;
   Month? _openingMonth;
 
@@ -112,6 +125,7 @@ class FinanceProvider extends ChangeNotifier {
     _salary = await _db.salaryChanges();
     _entries = await _db.financeEntries();
     _recurring = await _db.recurringExpenses();
+    _debts = await _db.debts();
     _opening = double.tryParse(await _db.getSetting(_openingKey) ?? '') ?? 0;
     final m = await _db.getSetting(_openingMonthKey);
     _openingMonth = m == null ? null : Month.parse(m);
@@ -149,7 +163,7 @@ class FinanceProvider extends ChangeNotifier {
   Future<FinanceEntry> addEntry(FinanceEntry entry) async {
     final id = await _db.addFinanceEntry(entry);
     await load();
-    return FinanceEntry(id: id, kind: entry.kind, date: entry.date, amount: entry.amount, category: entry.category, note: entry.note);
+    return FinanceEntry(id: id, kind: entry.kind, date: entry.date, amount: entry.amount, category: entry.category, note: entry.note, debtId: entry.debtId);
   }
 
   Future<void> updateEntry(FinanceEntry entry) async {
@@ -168,10 +182,13 @@ class FinanceProvider extends ChangeNotifier {
   /// sementara pengeluaran itu sudah berjalan sejak bulan lalu, baris lama
   /// diakhiri bulan lalu dan baris baru dimulai bulan ini — bulan-bulan yang
   /// sudah lewat tetap tercatat dengan angka lamanya.
+  ///
+  /// Cicilan tidak dipecah: nominal dan tenornya berlaku untuk seluruh masa
+  /// cicilan.
   Future<void> saveRecurring(RecurringExpense e) async {
     final old = e.id == 0 ? null : _recurring.where((r) => r.id == e.id).firstOrNull;
     final now = currentMonth;
-    final changed = old != null && (old.amount != e.amount || old.category != e.category);
+    final changed = old != null && !e.installment && (old.amount != e.amount || old.category != e.category);
     if (old != null && changed && old.from.isBefore(now)) {
       await _db.saveRecurringExpense(old.copyWith(until: now.plus(-1)));
       await _db.saveRecurringExpense(e.copyWith(id: 0, from: now, clearUntil: true));
@@ -191,6 +208,47 @@ class FinanceProvider extends ChangeNotifier {
       await _db.saveRecurringExpense(e.copyWith(until: now.plus(-1)));
     }
     await load();
+  }
+
+  /// Menandai cicilan terikat lunas: bulan ini cicilan terakhirnya. Cicilan
+  /// yang belum mulai dihapus saja.
+  Future<void> markInstallmentPaid(RecurringExpense e) async {
+    final now = currentMonth;
+    if (e.from.isAfter(now)) {
+      await _db.deleteRecurringExpense(e.id);
+    } else {
+      await _db.saveRecurringExpense(e.copyWith(until: now));
+    }
+    await load();
+  }
+
+  Future<void> deleteRecurring(RecurringExpense e) async {
+    await _db.deleteRecurringExpense(e.id);
+    await load();
+  }
+
+  Future<Debt> saveDebt(Debt debt) async {
+    final id = await _db.saveDebt(debt);
+    await load();
+    return _debts.firstWhere((d) => d.id == id);
+  }
+
+  /// Menghapus utang; pembayaran yang sudah dicatat tetap jadi pengeluaran.
+  Future<void> deleteDebt(Debt debt) async {
+    await _db.deleteDebt(debt.id);
+    await load();
+  }
+
+  /// Mencatat pembayaran utang sebagai pengeluaran tidak tetap.
+  Future<void> payDebt(Debt debt, double amount, {DateTime? date}) async {
+    await addEntry(FinanceEntry(
+      kind: FinanceEntryKind.expense,
+      date: date ?? today,
+      amount: amount,
+      category: debt.category,
+      note: debt.title,
+      debtId: debt.id,
+    ));
   }
 
   /// Mengisi saldo tabungan nyata saat ini. Dianggap sebagai saldo pada awal
@@ -220,6 +278,43 @@ class FinanceProvider extends ChangeNotifier {
 
   /// Pengeluaran tetap yang masih berjalan bulan ini.
   List<RecurringExpense> get activeRecurring => recurringIn(currentMonth);
+
+  /// Pengeluaran tetap bukan cicilan pada bulan [m].
+  List<RecurringExpense> fixedIn(Month m) => recurringIn(m).where((r) => !r.installment).toList();
+
+  /// Cicilan terikat yang jatuh tempo bulan [m].
+  List<RecurringExpense> installmentsIn(Month m) => recurringIn(m).where((r) => r.installment).toList();
+
+  List<Debt> get debts => _debts;
+
+  /// Pembayaran utang [debt], terbaru dulu.
+  List<FinanceEntry> paymentsOf(Debt debt) =>
+      _entries.where((e) => e.debtId == debt.id).toList()..sort((a, b) => b.date.compareTo(a.date));
+
+  /// Total terbayar untuk [debt] sampai akhir bulan [by] (semua bila null).
+  double paidOf(Debt debt, {Month? by}) => _entries
+      .where((e) => e.debtId == debt.id && (by == null || !Month.of(e.date).isAfter(by)))
+      .fold(0.0, (a, e) => a + e.amount);
+
+  /// Utang yang tampil pada bulan [m]: sudah dibuat dan belum lunas sebelum
+  /// bulan itu dimulai. Yang lunas bulan ini tetap tampil sebagai lunas.
+  List<Debt> debtsIn(Month m) => _debts
+      .where((d) => !Month.of(d.createdAt).isAfter(m) && paidOf(d, by: m.plus(-1)) < d.total)
+      .toList();
+
+  InstallmentSummary installmentSummaryOf(Month m) {
+    var perMonth = 0.0;
+    var remaining = 0.0;
+    for (final r in installmentsIn(m)) {
+      perMonth += r.amount;
+      remaining += r.remainingAfter(m) ?? 0;
+    }
+    for (final d in debtsIn(m)) {
+      final left = d.total - paidOf(d, by: m);
+      if (left > 0) remaining += left;
+    }
+    return InstallmentSummary(perMonth: perMonth, remaining: remaining);
+  }
 
   MonthSummary summaryOf(Month m) {
     double sum(Iterable<double> xs) => xs.fold(0.0, (a, b) => a + b);
