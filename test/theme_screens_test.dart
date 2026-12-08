@@ -44,10 +44,11 @@ import 'package:grou/widgets/progress_line_chart.dart';
 import 'package:grou/widgets/target_sheets.dart';
 import 'package:grou/screens/template_editor_screen.dart';
 import 'package:grou/theme/app_theme.dart';
+import 'package:grou/theme/app_themes.dart';
 import 'package:grou/utils/app_time.dart';
 import 'package:grou/widgets/sheet_parts.dart';
 import 'package:grou/widgets/skip_reason_dialog.dart';
-import 'package:grou/widgets/theme_mode_sheet.dart';
+import 'package:grou/widgets/theme_sheet.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:provider/provider.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
@@ -210,15 +211,15 @@ void main() {
     await initializeDateFormatting('id_ID', null);
   });
 
-  for (final mode in [ThemeMode.light, ThemeMode.dark]) {
-    testWidgets('semua layar tergambar rapi dalam mode ${mode.name}', (tester) async {
+  for (final mode in AppThemes.all) {
+    testWidgets('semua layar tergambar rapi dalam mode ${mode.id}', (tester) async {
       tester.view.physicalSize = const Size(1080, 2340);
       tester.view.devicePixelRatio = 3;
       addTearDown(tester.view.reset);
 
       await tester.runAsync(() async {
         await _loadFonts();
-        provider = ScheduleProvider(themeMode: mode);
+        provider = ScheduleProvider(themeId: mode.id);
         await provider.load();
         if (provider.allLogs.isEmpty) await _seedLogs(provider);
         agenda = AgendaProvider();
@@ -278,9 +279,7 @@ void main() {
           child: MaterialApp(
             navigatorKey: navigatorKey,
             debugShowCheckedModeBanner: false,
-            theme: buildAppTheme(AppColors.light),
-            darkTheme: buildAppTheme(AppColors.dark),
-            themeMode: mode,
+            theme: buildAppTheme(mode.colors),
             home: const ShellScreen(),
           ),
         ),
@@ -301,9 +300,9 @@ void main() {
 
       Future<void> shot(String name) async {
         await tester.pumpAndSettle();
-        expect(tester.takeException(), isNull, reason: '$name (${mode.name})');
+        expect(tester.takeException(), isNull, reason: '$name (${mode.id})');
         if (_screenshots) {
-          await expectLater(find.byType(MaterialApp), matchesGoldenFile('screenshots/${mode.name}_$name.png'));
+          await expectLater(find.byType(MaterialApp), matchesGoldenFile('screenshots/${mode.id}_$name.png'));
         }
       }
 
@@ -410,7 +409,7 @@ void main() {
       await tester.tap(find.text('Cicilan'));
       await tester.pump(const Duration(milliseconds: 160));
       if (_screenshots) {
-        await expectLater(find.byType(MaterialApp), matchesGoldenFile('screenshots/${mode.name}_4p_keuangan_cicilan_geser.png'));
+        await expectLater(find.byType(MaterialApp), matchesGoldenFile('screenshots/${mode.id}_4p_keuangan_cicilan_geser.png'));
       }
       await shot('4p_keuangan_cicilan');
       expect(find.text('Kos'), findsNothing);
@@ -451,7 +450,7 @@ void main() {
       expect(tester.getTopLeft(find.text('Keuangan')).dy, titleTop, reason: 'hanya dompet yang bergerak, halaman diam');
       expect(tester.state<ScrollableState>(financeList).position.pixels, 0);
       if (_screenshots) {
-        await expectLater(find.byType(MaterialApp), matchesGoldenFile('screenshots/${mode.name}_4b_keuangan_tarik.png'));
+        await expectLater(find.byType(MaterialApp), matchesGoldenFile('screenshots/${mode.id}_4b_keuangan_tarik.png'));
       }
       expect(find.text('Lepaskan untuk Dompet Saya'), findsOneWidget);
       expect(find.text('Dompet Saya'), findsNothing, reason: 'belum dilepas');
@@ -597,7 +596,7 @@ void main() {
       final nav = navigatorKey.currentState!;
       final context = navigatorKey.currentContext!;
 
-      showThemeModeSheet(context, mode);
+      showThemeSheet(context, mode.id);
       await shot('9_sheet_tema');
       nav.pop();
 

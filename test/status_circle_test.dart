@@ -10,7 +10,7 @@ const _screenshots = bool.fromEnvironment('SCREENSHOTS');
 void main() {
   testWidgets('selesai, terlambat, dan dibatalkan beranimasi dengan urutan yang sama', (tester) async {
     final mark = ValueNotifier<StatusMark?>(null);
-    const c = AppColors.light;
+    const c = AppColors.sol;
     StatusMarkStyle styleOf(StatusMark m) => switch (m) {
           StatusMark.check => StatusMarkStyle(ring: c.yellow, fill: c.yellow, ink: Colors.white),
           StatusMark.late => StatusMarkStyle(ring: c.orange, fill: c.orange, ink: Colors.white),

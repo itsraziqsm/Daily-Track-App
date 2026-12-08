@@ -1,7 +1,8 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart' show ChangeNotifier, ThemeMode;
+import 'package:flutter/material.dart' show ChangeNotifier;
 
+import '../theme/app_themes.dart';
 import '../db/database_helper.dart';
 import '../models/activity.dart';
 import '../models/daily_log.dart';
@@ -23,16 +24,17 @@ class ScheduleProvider extends ChangeNotifier {
   static const int reminderMinutesBefore = 10;
 
   static const _timeZoneKey = 'timeZone';
-  static const _themeModeKey = 'themeMode';
+  static const _themeKey = 'theme';
+  static const _legacyThemeModeKey = 'themeMode';
   static const _toleranceKey = 'toleranceMinutes';
 
   /// Jendela kegiatan aktif bergeser mengikuti jam, jadi tampilan perlu
   /// menyegarkan diri tanpa interaksi pengguna.
   Timer? _ticker;
 
-  /// [themeMode] dibaca sebelum aplikasi digambar (lihat [readThemeMode]),
-  /// supaya layar pertama tidak berkedip dari terang ke gelap.
-  ScheduleProvider({ThemeMode themeMode = ThemeMode.system}) : _themeMode = themeMode {
+  /// [themeId] dibaca sebelum aplikasi digambar (lihat [readThemeId]),
+  /// supaya layar pertama tidak berkedip dari satu tema ke tema lain.
+  ScheduleProvider({String themeId = AppThemes.system}) : _themeId = AppThemes.normalize(themeId) {
     _ticker = Timer.periodic(const Duration(seconds: 30), (_) => notifyListeners());
   }
 
@@ -145,19 +147,25 @@ class ScheduleProvider extends ChangeNotifier {
 
   // ---- Tampilan ----
 
-  ThemeMode _themeMode;
-  ThemeMode get themeMode => _themeMode;
+  /// Id tema terpilih ([AppThemes.all]), atau [AppThemes.system] untuk
+  /// mengikuti perangkat (Sol saat terang, Luna saat gelap).
+  String _themeId;
+  String get themeId => _themeId;
 
-  static Future<ThemeMode> readThemeMode() async {
-    final name = await DatabaseHelper.instance.getSetting(_themeModeKey);
-    return ThemeMode.values.firstWhere((m) => m.name == name, orElse: () => ThemeMode.system);
+  static Future<String> readThemeId() async {
+    final db = DatabaseHelper.instance;
+    final saved = await db.getSetting(_themeKey);
+    if (saved != null) return AppThemes.normalize(saved);
+    // Pilihan terang/gelap dari versi sebelumnya menjadi Sol/Luna.
+    return AppThemes.fromLegacyMode(await db.getSetting(_legacyThemeModeKey));
   }
 
-  Future<void> setThemeMode(ThemeMode mode) async {
-    if (mode == _themeMode) return;
-    _themeMode = mode;
+  Future<void> setTheme(String id) async {
+    id = AppThemes.normalize(id);
+    if (id == _themeId) return;
+    _themeId = id;
     notifyListeners();
-    await _db.setSetting(_themeModeKey, mode.name);
+    await _db.setSetting(_themeKey, id);
   }
 
   // ---- Template ----

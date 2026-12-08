@@ -55,8 +55,9 @@ class _LaunchSplashState extends State<LaunchSplash> with SingleTickerProviderSt
 
   @override
   Widget build(BuildContext context) {
-    final dark = MediaQuery.platformBrightnessOf(context) == Brightness.dark;
-    final colors = dark ? AppColors.dark : AppColors.light;
+    // Splash ikut tema terpilih (Sol/Luna atau tema lain).
+    final colors = Theme.of(context).extension<AppColors>() ??
+        (MediaQuery.platformBrightnessOf(context) == Brightness.dark ? AppColors.luna : AppColors.sol);
 
     // Stack tetap dipakai setelah animasi selesai; hanya lapisannya yang
     // dilepas. Mengembalikan [child] langsung akan mengubah posisinya di
@@ -90,7 +91,7 @@ class _LaunchSplashState extends State<LaunchSplash> with SingleTickerProviderSt
               );
             },
             child: Image.asset(
-              dark ? 'assets/branding/logo_dark.png' : 'assets/branding/logo.png',
+              colors.isDark ? 'assets/branding/logo_dark.png' : 'assets/branding/logo.png',
               width: LaunchSplash.logoSize,
               height: LaunchSplash.logoSize,
               semanticLabel: 'GroU',

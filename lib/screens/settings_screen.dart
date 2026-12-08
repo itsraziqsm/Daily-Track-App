@@ -9,7 +9,7 @@ import '../theme/app_theme.dart';
 import '../utils/app_time.dart';
 import '../widgets/link_row.dart';
 import '../widgets/lock_screen.dart';
-import '../widgets/theme_mode_sheet.dart';
+import '../widgets/theme_sheet.dart';
 import '../widgets/timezone_sheet.dart';
 import '../widgets/toggle_row.dart';
 import '../widgets/tolerance_sheet.dart';
@@ -94,11 +94,11 @@ class SettingsScreen extends StatelessWidget {
           const SizedBox(height: 11),
           _RuleRow(
             label: 'Tema',
-            sub: provider.themeMode.description,
-            value: provider.themeMode.label,
+            sub: themeDescription(provider.themeId),
+            value: themeLabel(provider.themeId),
             onTap: () async {
-              final picked = await showThemeModeSheet(context, provider.themeMode);
-              if (picked != null) await provider.setThemeMode(picked);
+              final picked = await showThemeSheet(context, provider.themeId);
+              if (picked != null) await provider.setTheme(picked);
             },
           ),
           const SizedBox(height: 26),

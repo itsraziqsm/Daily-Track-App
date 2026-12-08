@@ -16,10 +16,11 @@ class AppFonts {
 /// Palet aplikasi, dipasang sebagai [ThemeExtension] supaya tiap widget
 /// mengambil warnanya dari tema yang sedang aktif lewat [AppColors.of].
 ///
-/// Varian terang diambil persis dari desain "Daily Track" (claude.ai/design
-/// handoff). Varian gelap menurunkannya: latar cokelat hangat yang sangat gelap
-/// alih-alih hitam netral, kuning dan oranye aksen tetap sama, dan permukaan
-/// bernuansa kuning/oranye diganti versi redupnya dengan tinta yang terang.
+/// Tiap tema (lihat [AppThemes]) adalah satu palet lengkap. [sol] diambil
+/// persis dari desain "Daily Track" (claude.ai/design handoff). [luna]
+/// menurunkannya: latar cokelat hangat yang sangat gelap alih-alih hitam
+/// netral, kuning dan oranye aksen tetap sama, dan permukaan bernuansa
+/// kuning/oranye diganti versi redupnya dengan tinta yang terang.
 @immutable
 class AppColors extends ThemeExtension<AppColors> {
   final Brightness brightness;
@@ -116,7 +117,8 @@ class AppColors extends ThemeExtension<AppColors> {
     required this.shadow,
   });
 
-  static const light = AppColors(
+  /// Tema Sol: krem terang.
+  static const sol = AppColors(
     brightness: Brightness.light,
     bg: Color(0xFFF4F2EE),
     card: Color(0xFFFFFFFF),
@@ -153,7 +155,8 @@ class AppColors extends ThemeExtension<AppColors> {
     shadow: Color(0xFF2B251E),
   );
 
-  static const dark = AppColors(
+  /// Tema Luna: cokelat gelap.
+  static const luna = AppColors(
     brightness: Brightness.dark,
     bg: Color(0xFF16130F),
     card: Color(0xFF221E18),
@@ -197,7 +200,7 @@ class AppColors extends ThemeExtension<AppColors> {
   @override
   AppColors copyWith() => this;
 
-  // Peralihan terang↔gelap memudarkan tiap warna, bukan melompat.
+  // Peralihan antartema memudarkan tiap warna, bukan melompat.
   @override
   AppColors lerp(covariant AppColors? other, double t) {
     if (other == null) return this;

@@ -75,12 +75,13 @@ Tampilan mengikuti desain "Daily Track" (handoff dari claude.ai/design); isi tem
   `flutter_native_splash`. Begitu Flutter siap, `LaunchSplash` melanjutkan dari frame yang sama:
   logo melambung kecil lalu memudar ke layar Hari Ini (dipersingkat bila animasi sistem
   dimatikan).
-- **Mode terang & gelap** — Pengaturan → Tampilan → Tema: *Ikuti sistem*, *Terang*, atau
-  *Gelap*, tersimpan di database dan dibaca sebelum frame pertama supaya tidak berkedip. Palet
-  (`AppColors` di `lib/theme/app_theme.dart`) adalah `ThemeExtension` dengan varian `light`
-  (persis desain) dan `dark` (cokelat hangat gelap, aksen kuning/oranye tetap); widget
-  mengambilnya lewat `AppColors.of(context)`, jadi tidak ada warna hex yang ditulis langsung di
-  layar.
+- **Tema khas** — tidak ada lagi mode terang/gelap; tiap tema punya palet sendiri. Pengaturan →
+  Tampilan → Tema: *Ikuti perangkat* (Sol saat HP terang, Luna saat gelap), **Sol** (krem
+  terang, persis desain), atau **Luna** (cokelat hangat gelap). Pilihan tersimpan di database
+  dan dibaca sebelum frame pertama; pilihan lama terang/gelap otomatis jadi Sol/Luna. Daftar
+  tema ada di `lib/theme/app_themes.dart`, paletnya (`AppColors`, sebuah `ThemeExtension`) di
+  `lib/theme/app_theme.dart`; widget mengambilnya lewat `AppColors.of(context)`, jadi tidak ada
+  warna hex yang ditulis langsung di layar. Tema baru cukup menambah satu palet dan satu entri.
 - **Zona waktu bisa dipilih** — WIB / WITA / WIT, diatur lewat Pengaturan → Zona waktu dan
   tersimpan di database. Seluruh perhitungan (jendela aktif, keterlambatan, tanggal log, streak,
   statistik) memakai zona itu lewat `lib/utils/app_time.dart`, bukan zona waktu perangkat.
@@ -197,7 +198,8 @@ lib/
     wallet_screen.dart           # Dompet Saya: tabungan & proyeksi, per kategori, rata-rata
     notification_feed_screen.dart
   widgets/                       # ActivityTile, sheet alasan batal / zona waktu / tema, ring chart
-  theme/app_theme.dart           # palet terang & gelap (ThemeExtension) dan ThemeData
+  theme/app_theme.dart           # palet Sol & Luna (ThemeExtension) dan ThemeData
+  theme/app_themes.dart          # daftar tema yang bisa dipilih
   services/notification_service.dart  # notifikasi lokal terjadwal
   providers/sound_provider.dart  # nada dering & pustakanya
   screens/sound_screens.dart     # sheet Nada dering, Pustaka nada dering
@@ -226,7 +228,7 @@ Nama yang tampil di launcher diatur di proyek native; lihat bagian "Nama aplikas
 ### Test
 
 ```bash
-flutter test                                                   # semua layar, terang & gelap
+flutter test                                                   # semua layar, tema Sol & Luna
 flutter test --update-goldens --dart-define=SCREENSHOTS=true   # + tangkapan layar ke test/screenshots/
 ```
 

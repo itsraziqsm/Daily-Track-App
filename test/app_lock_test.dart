@@ -200,7 +200,7 @@ void main() {
 
     Widget app(AppLock lock, Widget home) => ChangeNotifierProvider.value(
           value: lock,
-          child: MaterialApp(theme: buildAppTheme(AppColors.light), builder: (context, child) => AppLockOverlay(child: child!), home: home),
+          child: MaterialApp(theme: buildAppTheme(AppColors.sol), builder: (context, child) => AppLockOverlay(child: child!), home: home),
         );
 
     testWidgets('cakupan Semua menutup aplikasi sampai kode benar', (tester) async {
@@ -328,7 +328,7 @@ void main() {
       await tester.pumpWidget(ChangeNotifierProvider.value(
         value: lock,
         child: MaterialApp(
-          theme: buildAppTheme(AppColors.light),
+          theme: buildAppTheme(AppColors.sol),
           home: Builder(
             builder: (context) => Scaffold(
               body: TextButton(onPressed: () async => created = await showCreateSecretScreen(context, LockMethod.pattern), child: const Text('mulai')),
@@ -364,7 +364,7 @@ void main() {
       await tester.pumpWidget(ChangeNotifierProvider.value(
         value: lock,
         child: MaterialApp(
-          theme: buildAppTheme(AppColors.light),
+          theme: buildAppTheme(AppColors.sol),
           home: Builder(
             builder: (context) => Scaffold(
               body: TextButton(onPressed: () async => created = await showCreateSecretScreen(context, LockMethod.pin), child: const Text('mulai')),

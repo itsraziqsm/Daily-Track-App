@@ -12,6 +12,7 @@ import 'screens/shell_screen.dart';
 import 'services/app_lock.dart';
 import 'services/notification_service.dart';
 import 'theme/app_theme.dart';
+import 'theme/app_themes.dart';
 import 'widgets/launch_splash.dart';
 import 'widgets/lock_screen.dart';
 
@@ -19,24 +20,24 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await initializeDateFormatting('id_ID', null);
   await NotificationService.instance.init();
-  final themeMode = await ScheduleProvider.readThemeMode();
+  final themeId = await ScheduleProvider.readThemeId();
   // Dibaca sebelum frame pertama, supaya isi yang dikunci tidak sempat tampil.
   final lock = AppLock();
   await lock.load();
-  runApp(GroUApp(themeMode: themeMode, lock: lock));
+  runApp(GroUApp(themeId: themeId, lock: lock));
 }
 
 class GroUApp extends StatelessWidget {
-  final ThemeMode themeMode;
+  final String themeId;
   final AppLock? lock;
-  const GroUApp({super.key, this.themeMode = ThemeMode.system, this.lock});
+  const GroUApp({super.key, this.themeId = AppThemes.system, this.lock});
 
   @override
   Widget build(BuildContext context) {
     return MultiProvider(
       providers: [
         ChangeNotifierProvider(create: (_) => lock ?? AppLock()),
-        ChangeNotifierProvider(create: (_) => ScheduleProvider(themeMode: themeMode)),
+        ChangeNotifierProvider(create: (_) => ScheduleProvider(themeId: themeId)),
         ChangeNotifierProvider(create: (_) => FinanceProvider()),
         ChangeNotifierProvider(create: (_) => SoundProvider()),
         // Pengingat agenda dihitung pada zona waktu aplikasi, jadi ikut
@@ -57,14 +58,16 @@ class GroUApp extends StatelessWidget {
             ..finance = finance,
         ),
       ],
-      child: Selector<ScheduleProvider, ThemeMode>(
-        selector: (_, provider) => provider.themeMode,
-        builder: (context, mode, home) => MaterialApp(
+      child: Selector<ScheduleProvider, String>(
+        selector: (_, provider) => provider.themeId,
+        builder: (context, themeId, home) => MaterialApp(
           title: 'GroU',
           debugShowCheckedModeBanner: false,
-          theme: buildAppTheme(AppColors.light),
-          darkTheme: buildAppTheme(AppColors.dark),
-          themeMode: mode,
+          // Tema terpilih dipakai di kedua slot; "ikuti perangkat" memakai
+          // Sol saat terang dan Luna saat gelap.
+          theme: buildAppTheme((AppThemes.byId(themeId) ?? AppThemes.sol).colors),
+          darkTheme: buildAppTheme((AppThemes.byId(themeId) ?? AppThemes.luna).colors),
+          themeMode: ThemeMode.system,
           locale: const Locale('id', 'ID'),
           supportedLocales: const [Locale('id', 'ID')],
           localizationsDelegates: GlobalMaterialLocalizations.delegates,

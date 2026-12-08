@@ -87,7 +87,7 @@ void main() {
       ChartPoint(DateTime(2026, 11, 19), 78.1),
     ];
     await tester.pumpWidget(MaterialApp(
-      theme: buildAppTheme(AppColors.light),
+      theme: buildAppTheme(AppColors.sol),
       home: Scaffold(
         body: SizedBox(
           width: 360,
