@@ -357,6 +357,15 @@ void main() {
       expect(find.text('Edit agenda'), findsOneWidget);
       navigatorKey.currentState!.pop();
       await tester.pumpAndSettle();
+      // Tahan tanggal di kalender: pintasan membuat agenda di tanggal itu.
+      final agendaList = find.descendant(of: find.byType(AgendaTab), matching: find.byType(Scrollable)).last;
+      await tester.drag(agendaList, const Offset(0, 4000));
+      await tester.pumpAndSettle();
+      await tester.longPress(find.descendant(of: find.byType(AgendaTab), matching: find.text('15')).first);
+      await tester.pumpAndSettle();
+      expect(find.text('Agenda baru'), findsOneWidget);
+      navigatorKey.currentState!.pop();
+      await tester.pumpAndSettle();
 
       await tester.tap(find.byTooltip('Target'));
       await shot('3_target');

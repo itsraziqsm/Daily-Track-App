@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
@@ -177,6 +178,12 @@ class _AgendaTabState extends State<AgendaTab> {
 
     return GestureDetector(
       onTap: () => setState(() => _selected = date),
+      // Pintasan: tahan tanggal untuk langsung membuat agenda di tanggal itu.
+      onLongPress: () {
+        HapticFeedback.mediumImpact();
+        setState(() => _selected = date);
+        showAgendaSheet(context, day: date);
+      },
       child: Container(
         decoration: BoxDecoration(
           color: isToday ? c.yellowChipBg : (items.isNotEmpty ? c.rowBg : c.card),
