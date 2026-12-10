@@ -12,7 +12,7 @@ GroU follows a 24-hour schedule, marks each task on time, late or cancelled, and
 ![Android](https://img.shields.io/badge/Android-app-3DDC84?logo=android&logoColor=white)
 ![SQLite](https://img.shields.io/badge/sqflite-local%20storage-003B57?logo=sqlite&logoColor=white)
 ![Provider](https://img.shields.io/badge/state-Provider-7E57C2)
-![Version](https://img.shields.io/badge/version-1.2.5-F0871F)
+![Version](https://img.shields.io/badge/version-1.3.0-F0871F)
 
 <img src="docs/img/hero.png" alt="GroU screens: Today, Installments, Targets and Agenda in four different themes" width="100%">
 
