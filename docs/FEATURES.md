@@ -85,8 +85,9 @@ Tampilan mengikuti desain "Daily Track" (handoff dari claude.ai/design); isi tem
   Tampilan → Tema: *Ikuti perangkat* (Sol saat HP terang, Luna saat gelap), **Sol** (krem
   terang, persis desain), **Luna** (cokelat hangat gelap), atau **Soren** (bahasa Biak untuk laut,
   bertema Raja Ampat: pasir pantai dengan aksen biru dan toska), atau **Parvata** (Sanskerta untuk
-  gunung: biru kabut dengan aksen hijau willow). Tema khas selain Sol/Luna dipilih dari halaman
-  *Tema lainnya*; peringatan tetap merah koral lewat token `warning`. Pilihan tersimpan di database
+  gunung: biru kabut dengan aksen hijau willow). Semua dipilih dari layar penuh *Pilih tema*
+  (`lib/screens/theme_picker_screen.dart`): carousel satu tema per halaman, seluruh layar ikut
+  berganti warna saat digeser, dan baru disimpan saat menekan *Pakai*; peringatan tetap merah koral lewat token `warning`. Pilihan tersimpan di database
   dan dibaca sebelum frame pertama; pilihan lama terang/gelap otomatis jadi Sol/Luna. Daftar
   tema ada di `lib/theme/app_themes.dart`, paletnya (`AppColors`, sebuah `ThemeExtension`) di
   `lib/theme/app_theme.dart`; widget mengambilnya lewat `AppColors.of(context)`, jadi tidak ada

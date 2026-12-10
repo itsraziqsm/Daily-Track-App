@@ -2,6 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import 'app_theme.dart';
+import 'theme_objects.dart';
+
+/// Nama pilihan tema untuk ditampilkan, termasuk "Ikuti perangkat".
+String themeLabel(String id) => AppThemes.byId(id)?.name ?? 'Ikuti perangkat';
 
 /// Satu tema khas yang bisa dipilih di Pengaturan → Tampilan.
 @immutable
@@ -12,7 +16,21 @@ class AppThemeOption {
   final IconData icon;
   final AppColors colors;
 
-  const AppThemeOption({required this.id, required this.name, required this.description, required this.icon, required this.colors});
+  /// Objek latar di layar Pilih tema, di belakang kartu pratinjau. Null
+  /// berarti lingkaran polos ([circleObject]).
+  final ThemeObjectPainter? object;
+
+  const AppThemeOption({
+    required this.id,
+    required this.name,
+    required this.description,
+    required this.icon,
+    required this.colors,
+    this.object,
+  });
+
+  /// Pelukis objek latar tema ini.
+  ThemeObjectPainter get objectPainter => object ?? circleObject;
 }
 
 /// Daftar tema. Tidak ada lagi mode terang/gelap: tiap tema punya warnanya
@@ -54,15 +72,10 @@ class AppThemes {
     description: 'Biru kabut dengan pucuk willow, seperti pegunungan',
     icon: LucideIcons.mountain,
     colors: AppColors.parvata,
+    object: parvataObject,
   );
 
   static const all = [sol, luna, soren, parvata];
-
-  /// Tema bawaan yang tampil langsung di lembar Tema.
-  static const defaults = [sol, luna];
-
-  /// Tema khas lainnya, dipilih dari halaman "Pilih tema lainnya".
-  static List<AppThemeOption> get extras => all.where((t) => !defaults.contains(t)).toList();
 
   /// Tema dengan [id]; null untuk [system] atau id yang tidak dikenal.
   static AppThemeOption? byId(String id) => all.where((t) => t.id == id).firstOrNull;

@@ -6,10 +6,10 @@ import '../app_info.dart';
 import '../providers/schedule_provider.dart';
 import '../services/app_lock.dart';
 import '../theme/app_theme.dart';
+import '../theme/app_themes.dart';
 import '../utils/app_time.dart';
 import '../widgets/link_row.dart';
 import '../widgets/lock_screen.dart';
-import '../widgets/theme_sheet.dart';
 import '../widgets/timezone_sheet.dart';
 import '../widgets/toggle_row.dart';
 import '../widgets/tolerance_sheet.dart';
@@ -18,6 +18,7 @@ import 'cancellation_log_screen.dart';
 import 'manage_templates_screen.dart';
 import 'notification_settings_screen.dart';
 import 'stats_screen.dart';
+import 'theme_picker_screen.dart';
 
 /// Layar "Pengaturan", dibuka dari tombol profil di app bar — template yang
 /// aktif hari ini, pintu masuk ke Kelola Template, tampilan, aturan
@@ -96,10 +97,7 @@ class SettingsScreen extends StatelessWidget {
             label: 'Tema',
             sub: 'Warna aplikasi',
             value: themeLabel(provider.themeId),
-            onTap: () async {
-              final picked = await showThemeSheet(context, provider.themeId);
-              if (picked != null) await provider.setTheme(picked);
-            },
+            onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ThemePickerScreen())),
           ),
           const SizedBox(height: 26),
           Text('ATURAN PELACAKAN', style: TextStyle(fontFamily: AppFonts.subtitle, fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 1.2, color: c.inkMuted)),
