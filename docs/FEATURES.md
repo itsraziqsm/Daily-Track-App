@@ -88,7 +88,8 @@ Tampilan mengikuti desain "Daily Track" (handoff dari claude.ai/design); isi tem
   gunung: biru kabut dengan aksen hijau willow), atau **Imperium** (terakota Romawi di atas
   marmer, progres zaitun, status selesai hijau), atau **Abyssus** (gelap: biru-hijau palung
   Mariana dengan seafoam), atau **Gründorf** (padang hijau di bawah langit biru muda;
-  objek latar di Pilih tema masih placeholder). Format JSON palet ada di `docs/THEME_JSON.md`. Semua dipilih dari layar penuh *Pilih tema*
+  objek latar di Pilih tema masih placeholder). Objek latar Sol, Luna, Soren, Imperium,
+  Abyssus, dan Gründorf masih placeholder (`lib/theme/theme_objects.dart`). Format JSON palet ada di `docs/THEME_JSON.md`. Semua dipilih dari layar penuh *Pilih tema*
   (`lib/screens/theme_picker_screen.dart`): carousel satu tema per halaman, seluruh layar ikut
   berganti warna saat digeser, dan baru disimpan saat menekan *Pakai*; peringatan tetap merah koral lewat token `warning`. Pilihan tersimpan di database
   dan dibaca sebelum frame pertama; pilihan lama terang/gelap otomatis jadi Sol/Luna. Daftar

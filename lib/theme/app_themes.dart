@@ -48,6 +48,7 @@ class AppThemes {
     description: 'Krem terang dengan aksen kuning dan oranye',
     icon: LucideIcons.sun,
     colors: AppColors.sol,
+    object: solObject,
   );
 
   static const luna = AppThemeOption(
@@ -56,6 +57,7 @@ class AppThemes {
     description: 'Cokelat gelap yang nyaman untuk malam hari',
     icon: LucideIcons.moon,
     colors: AppColors.luna,
+    object: lunaObject,
   );
 
   static const soren = AppThemeOption(
@@ -64,6 +66,7 @@ class AppThemes {
     description: 'Pasir pantai dengan air biru kehijauan, seperti Raja Ampat',
     icon: LucideIcons.waves,
     colors: AppColors.soren,
+    object: sorenObject,
   );
 
   static const parvata = AppThemeOption(
@@ -81,6 +84,7 @@ class AppThemes {
     description: 'Terakota Forum di atas marmer Atrium',
     icon: LucideIcons.landmark,
     colors: AppColors.imperium,
+    object: imperiumObject,
   );
 
   static const abyssus = AppThemeOption(
@@ -89,6 +93,7 @@ class AppThemes {
     description: 'Biru-hijau palung Mariana dengan seafoam lembut',
     icon: LucideIcons.anchor,
     colors: AppColors.abyssus,
+    object: abyssusObject,
   );
 
   static const grundorf = AppThemeOption(
