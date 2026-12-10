@@ -154,3 +154,4 @@ flutter test --update-goldens --dart-define=SCREENSHOTS=true   # + screenshots t
 ## 🗺️ Roadmap
 
 - **Real progress report (PDF)**: when a value target is reached, view and export every recorded entry by date, not just the weekly curve.
+- **Multi-language support**: move the ~380 hard-coded Indonesian strings to `gen-l10n` (`.arb` files), read the date/number locale from the chosen language instead of a fixed `id_ID`, and translate notifications and model labels. English first.

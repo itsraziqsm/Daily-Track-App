@@ -182,3 +182,15 @@ Tampilan mengikuti desain "Daily Track" (handoff dari claude.ai/design); isi tem
 
 - **Laporan progres nyata (PDF)** — saat target angka tercapai, ada opsi melihat dan mengekspor
   progres aslinya: semua input per tanggal, bukan kurva rata-rata mingguan di grafik.
+- **Multi-bahasa** — fondasinya baru sebagian: `flutter_localizations` dan `intl` sudah terpasang,
+  tapi hanya `id_ID`. Langkahnya:
+  1. Pindahkan ±380 teks UI yang masih tertulis langsung ke `lib/l10n/app_id.arb` (`gen-l10n`),
+     lalu panggil lewat `AppLocalizations.of(context)`.
+  2. Kalimat rangkaian (mis. `'${n} agenda'`, "Terbayar X dari Y") diubah ke format ICU supaya
+     urutan kata dan bentuk jamak bisa berbeda per bahasa.
+  3. Label/keterangan enum di `lib/models/` dan teks notifikasi di `NotificationService` ikut
+     diterjemahkan (notifikasi butuh akses terjemahan di luar widget).
+  4. Ganti `'id_ID'` yang tertulis langsung di 16 file dengan lokal bahasa aktif; tambah pilihan
+     Bahasa di Pengaturan.
+  5. Tambah `app_en.arb` sebagai bahasa kedua. Data yang sudah tersimpan (kategori bawaan, data
+     contoh) tetap dalam bahasa saat dibuat.
