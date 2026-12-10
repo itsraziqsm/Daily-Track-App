@@ -48,7 +48,7 @@ GroU follows a 24-hour schedule, marks each task on time, late or cancelled, and
 
 ### 🎨 Themes
 - **Built-in themes**: **Sol** (light cream) and **Luna** (warm dark), or *follow device*, which switches between them.
-- **Signature themes**: **Soren** (Raja Ampat sea and sand) and **Parvata** (misty mountain blue).
+- **Signature themes**: **Soren** (Raja Ampat sea and sand), **Parvata** (misty mountain blue) and **Imperium** (Roman terracotta on marble).
 - **Full-screen picker**: swipe through the themes and the whole screen recolors live; nothing changes until you tap *Pakai*.
 
 ### 🔒 Privacy, notifications & insights
@@ -148,6 +148,7 @@ flutter test --update-goldens --dart-define=SCREENSHOTS=true   # + screenshots t
 |---|---|
 | [docs/FEATURES.md](docs/FEATURES.md) | Detailed behaviour of every feature (Indonesian) |
 | [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) | Code structure, running and testing (Indonesian) |
+| [docs/THEME_JSON.md](docs/THEME_JSON.md) | How to write a theme palette as JSON (Indonesian) |
 | [ANDROID_SETUP.md](ANDROID_SETUP.md) | Android setup: app name, icons, biometrics, notifications |
 
 ## 🗺️ Roadmap
