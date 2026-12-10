@@ -83,7 +83,15 @@ class AppThemes {
     colors: AppColors.imperium,
   );
 
-  static const all = [sol, luna, soren, parvata, imperium];
+  static const abyssus = AppThemeOption(
+    id: 'abyssus',
+    name: 'Abyssus',
+    description: 'Biru-hijau palung Mariana dengan seafoam lembut',
+    icon: LucideIcons.anchor,
+    colors: AppColors.abyssus,
+  );
+
+  static const all = [sol, luna, soren, parvata, imperium, abyssus];
 
   /// Tema dengan [id]; null untuk [system] atau id yang tidak dikenal.
   static AppThemeOption? byId(String id) => all.where((t) => t.id == id).firstOrNull;

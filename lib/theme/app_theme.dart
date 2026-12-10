@@ -391,6 +391,53 @@ class AppColors extends ThemeExtension<AppColors> {
     successInk: Color(0xFF2D5A39),
   );
 
+  /// Abyssus: biru-hijau palung Mariana dengan seafoam lembut (gelap).
+  static const abyssus = AppColors(
+    brightness: Brightness.dark,
+    bg: Color(0xFF0D2229),
+    card: Color(0xFF153844),
+    ink: Color(0xFFE3F0F1),
+    inkMuted: Color(0xFFB4C3C5),
+    inkMuted2: Color(0xFF9CACAF),
+    inkMuted3: Color(0xFFCBD9DB),
+    line: Color(0xFF385761),
+    lineSoft: Color(0xFF2C4C57),
+    lineSoft2: Color(0xFF21434E),
+    yellow: Color(0xFF9ED3B0),
+    yellowBg: Color(0xFF223C3C),
+    yellowBorder: Color(0xFF375148),
+    yellowBorder2: Color(0xFF496151),
+    yellowChipBg: Color(0xFF2A3E38),
+    yellowChipBorder: Color(0xFF465D4D),
+    yellowInk: Color(0xFFF9FCFA),
+    yellowInk2: Color(0xFFBDE1C9),
+    yellowInk3: Color(0xFFA8D7BA),
+    onYellow: Color(0xFF334438),
+    orange: Color(0xFF5FB3B0),
+    orangeChipBg: Color(0xFF1B3638),
+    orangeChipInk: Color(0xFF8FCAC8),
+    cancelledDot: Color(0xFF365560),
+    cancelledDot2: Color(0xFF42606A),
+    rowBg: Color(0xFF1C3E4A),
+    cardWarm: Color(0xFF1D3A3F),
+    cardCancelled: Color(0xFF112C35),
+    inset: Color(0xFF1F414D),
+    track: Color(0xFF3E5649),
+    iconFaint: Color(0xFF536F78),
+    dayMuted: Color(0xFF4D6A73),
+    navIdle: Color(0xFF607277),
+    shadow: Color(0xFF000000),
+    onOrange: Color(0xFF172B2A),
+    warning: Color(0xFFE0506F),
+    warningBg: Color(0xFF3A1822),
+    warningInk: Color(0xFFFFB3C4),
+    progress: Color(0xFFB4D88C),
+    progressTrack: Color(0xFF3E6257),
+    success: Color(0xFF4F9D3C),
+    successBg: Color(0xFF1B3C2C),
+    successInk: Color(0xFFA9CF9F),
+  );
+
   bool get isDark => brightness == Brightness.dark;
 
   static AppColors of(BuildContext context) => Theme.of(context).extension<AppColors>()!;

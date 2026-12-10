@@ -189,6 +189,7 @@ class _ThemePickerScreenState extends State<ThemePickerScreen> {
                             count: pages.length,
                             index: _index,
                             width: size.width * 0.7,
+                            maxWidth: size.width - 32,
                             duration: duration,
                             labels: [for (final p in pages) p.name],
                             onTap: (i) => _goTo(i, reduceMotion),

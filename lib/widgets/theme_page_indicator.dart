@@ -11,6 +11,9 @@ class ThemePageIndicator extends StatelessWidget {
 
   /// Lebar pil kaca yang diinginkan; melebar bila titik-titiknya butuh lebih.
   final double width;
+
+  /// Lebar terbesar yang tersedia (lebar layar dikurangi tepi).
+  final double maxWidth;
   final Duration duration;
 
   /// Nama tiap halaman, untuk pembaca layar.
@@ -22,6 +25,7 @@ class ThemePageIndicator extends StatelessWidget {
     required this.count,
     required this.index,
     required this.width,
+    required this.maxWidth,
     required this.duration,
     required this.labels,
     required this.onTap,
@@ -40,8 +44,12 @@ class ThemePageIndicator extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = AppColors.of(context);
-    // Titik-titik ditambah sedikit ruang di kedua ujung.
-    final needed = (count - 1) * _hit + _activeWidth + 16 + 8;
+    // Slot tiap titik 48 dp; bila tema makin banyak dan tidak muat di
+    // [maxWidth], slotnya menyempit (tinggi area sentuh tetap 48 dp).
+    const ends = 8.0;
+    const activeSlot = _activeWidth + 16;
+    final slot = count <= 1 ? _hit : ((maxWidth - ends - activeSlot) / (count - 1)).clamp(20.0, _hit);
+    final needed = (count - 1) * slot + activeSlot + ends;
     return SizedBox(
       height: _hit,
       child: Stack(
@@ -49,7 +57,7 @@ class ThemePageIndicator extends StatelessWidget {
         children: [
           AnimatedContainer(
             duration: duration,
-            width: width < needed ? needed : width,
+            width: width.clamp(needed, maxWidth < needed ? needed : maxWidth),
             height: 40,
             decoration: BoxDecoration(
               color: c.ink.withValues(alpha: 0.16),
@@ -60,7 +68,7 @@ class ThemePageIndicator extends StatelessWidget {
           Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              for (var i = 0; i < count; i++) _item(c, i),
+              for (var i = 0; i < count; i++) _item(c, i, slot),
             ],
           ),
         ],
@@ -68,7 +76,7 @@ class ThemePageIndicator extends StatelessWidget {
     );
   }
 
-  Widget _item(AppColors c, int i) {
+  Widget _item(AppColors c, int i, double slot) {
     final active = i == index;
     final dot = _dotSize((i - index).abs());
     return Semantics(
@@ -81,7 +89,7 @@ class ThemePageIndicator extends StatelessWidget {
         child: AnimatedContainer(
           duration: duration,
           curve: Curves.easeOutCubic,
-          width: active ? _activeWidth + 16 : _hit,
+          width: active ? _activeWidth + 16 : slot,
           height: _hit,
           alignment: Alignment.center,
           child: AnimatedContainer(
