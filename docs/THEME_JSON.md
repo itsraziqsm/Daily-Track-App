@@ -12,7 +12,7 @@ Palet dipasang di `lib/theme/app_theme.dart` (`AppColors`) dan didaftarkan di
   "name": "Nama Tema",
   "description": "Satu kalimat pendek, maks ±60 karakter (tampil 2 baris di kartu Pilih tema)",
   "mode": "light" | "dark",
-  "colors": { ...37 token wajib + 5 token opsional... }
+  "colors": { ...37 token wajib + 7 token opsional... }
 }
 ```
 
@@ -71,7 +71,7 @@ Peringatan (terlambat, perlu dikejar, saldo minus, galat, hapus)
 - `warningBg`: latar chip/kotak peringatan
 - `warningInk`: teks di atas warningBg
 
-## Token opsional (5)
+## Token opsional (7)
 
 Boleh dihapus seluruhnya atau sebagian. Kalau tidak diisi, aplikasi memakai warna lama, jadi
 tampilan tema tidak berubah.
@@ -83,6 +83,8 @@ tampilan tema tidak berubah.
 | `success` | status selesai: lingkaran centang, titik "hari sempurna" | `yellow` |
 | `successBg` | latar chip "Tercapai", "Dana cukup" | `yellowChipBg` |
 | `successInk` | teks chip sukses; bar cicilan yang sudah lunas | `yellowInk` |
+| `tabActive` | ikon tab bawah yang aktif | `orange` |
+| `targetFill` | isian kartu target (dicampur tipis di atas `card`) dan tepi kartu yang tercapai | `orange` |
 
 ## Aturan kontras (WCAG)
 
@@ -95,7 +97,8 @@ tampilan tema tidak berubah.
 - Ikon PUTIH digambar di atas `warning` dan `success` (centang/tanda seru): keduanya ≥ 3 : 1
   terhadap `#FFFFFF`
 - `warning` harus jelas beda dari `orange` (artinya "terlambat/bahaya", bukan aksen)
-- `progress` dan `success` harus jelas beda dari `orange`, karena kartu target tetap memakai `orange`
+- `progress` dan `success` harus jelas beda dari `targetFill` (bawaan `orange`), karena kartu target memakai warna itu
+- `tabActive` di atas `card` ≥ 3 : 1 (ikon)
 
 ## Di luar JSON
 

@@ -16,6 +16,11 @@ CustomPainter circleObject(AppColors colors) => _CirclePainter(colors);
 /// warna datar tanpa gradasi.
 CustomPainter parvataObject(AppColors colors) => _ParvataPainter(colors);
 
+/// Objek Gründorf. PLACEHOLDER: desainnya masih dibuat; sementara bukit
+/// hijau polos di bawah. Ganti isi [_GrundorfPainter.paint] saat desain final
+/// tersedia.
+CustomPainter grundorfObject(AppColors colors) => _GrundorfPainter(colors);
+
 class _CirclePainter extends CustomPainter {
   final AppColors colors;
   const _CirclePainter(this.colors);
@@ -62,4 +67,21 @@ class _ParvataPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_ParvataPainter old) => old.colors != colors;
+}
+
+class _GrundorfPainter extends CustomPainter {
+  final AppColors colors;
+  const _GrundorfPainter(this.colors);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = size.height;
+    // Dua bukit landai bertumpuk; yang depan lebih pekat.
+    canvas.drawOval(Rect.fromLTRB(-0.5 * w, 0.66 * h, 1.1 * w, 1.3 * h), Paint()..color = colors.yellowBorder2);
+    canvas.drawOval(Rect.fromLTRB(0.15 * w, 0.74 * h, 1.7 * w, 1.35 * h), Paint()..color = colors.yellow);
+  }
+
+  @override
+  bool shouldRepaint(_GrundorfPainter old) => old.colors != colors;
 }

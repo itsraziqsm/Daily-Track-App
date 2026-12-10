@@ -48,7 +48,7 @@ GroU follows a 24-hour schedule, marks each task on time, late or cancelled, and
 
 ### 🎨 Themes
 - **Built-in themes**: **Sol** (light cream) and **Luna** (warm dark), or *follow device*, which switches between them.
-- **Signature themes**: **Soren** (Raja Ampat sea and sand), **Parvata** (misty mountain blue) **Imperium** (Roman terracotta on marble) and **Abyssus** (deep-sea teal, dark).
+- **Signature themes**: **Soren** (Raja Ampat sea and sand), **Parvata** (misty mountain blue) **Imperium** (Roman terracotta on marble) **Abyssus** (deep-sea teal, dark) and **Gründorf** (green meadow under a light-blue sky).
 - **Full-screen picker**: swipe through the themes and the whole screen recolors live; nothing changes until you tap *Pakai*.
 
 ### 🔒 Privacy, notifications & insights

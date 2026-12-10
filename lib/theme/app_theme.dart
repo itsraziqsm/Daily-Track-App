@@ -97,6 +97,8 @@ class AppColors extends ThemeExtension<AppColors> {
   final Color? _success;
   final Color? _successBg;
   final Color? _successInk;
+  final Color? _tabActive;
+  final Color? _targetFill;
 
   /// Isian bar progres berbentuk garis. Bawaan: [yellow].
   Color get progress => _progress ?? yellow;
@@ -113,6 +115,13 @@ class AppColors extends ThemeExtension<AppColors> {
 
   /// Tinta chip berstatus berhasil. Bawaan: [yellowInk].
   Color get successInk => _successInk ?? yellowInk;
+
+  /// Ikon tab bawah yang aktif. Bawaan: [orange].
+  Color get tabActive => _tabActive ?? orange;
+
+  /// Isian kartu target (dicampur tipis di atas [card]) dan tepi kartu yang
+  /// tercapai. Bawaan: [orange].
+  Color get targetFill => _targetFill ?? orange;
 
   /// Seperti [progress], untuk tempat yang dulu memakai [before] (mis.
   /// oranye di bar cicilan) supaya tema tanpa token ini tetap sama.
@@ -168,11 +177,15 @@ class AppColors extends ThemeExtension<AppColors> {
     Color? success,
     Color? successBg,
     Color? successInk,
+    Color? tabActive,
+    Color? targetFill,
   })  : _progress = progress,
         _progressTrack = progressTrack,
         _success = success,
         _successBg = successBg,
-        _successInk = successInk;
+        _successInk = successInk,
+        _tabActive = tabActive,
+        _targetFill = targetFill;
 
   /// Tema Sol: krem terang.
   static const sol = AppColors(
@@ -438,6 +451,55 @@ class AppColors extends ThemeExtension<AppColors> {
     successInk: Color(0xFFA9CF9F),
   );
 
+  /// Gründorf: padang hijau di bawah langit biru muda.
+  static const grundorf = AppColors(
+    brightness: Brightness.light,
+    bg: Color(0xFFE8F3FC),
+    card: Color(0xFFFFFFFF),
+    ink: Color(0xFF1E3A4A),
+    inkMuted: Color(0xFF506572),
+    inkMuted2: Color(0xFF647782),
+    inkMuted3: Color(0xFF405865),
+    line: Color(0xFFE2E5E7),
+    lineSoft: Color(0xFFECEEF0),
+    lineSoft2: Color(0xFFF4F5F6),
+    yellow: Color(0xFF7BC25A),
+    yellowBg: Color(0xFFF3FAF0),
+    yellowBorder: Color(0xFFD7EDCE),
+    yellowBorder2: Color(0xFFB6DDA4),
+    yellowChipBg: Color(0xFFE5F3DE),
+    yellowChipBorder: Color(0xFFBDE0AC),
+    yellowInk: Color(0xFF273E1D),
+    yellowInk2: Color(0xFF416730),
+    yellowInk3: Color(0xFF3D6234),
+    onYellow: Color(0xFF263C1C),
+    orange: Color(0xFF2F6F4A),
+    orangeChipBg: Color(0xFFE4ECE7),
+    orangeChipInk: Color(0xFF2C6745),
+    cancelledDot: Color(0xFFD0DDE7),
+    cancelledDot2: Color(0xFFC6D4DE),
+    rowBg: Color(0xFFF7FBFE),
+    cardWarm: Color(0xFFF8FCF6),
+    cardCancelled: Color(0xFFF0F7FD),
+    inset: Color(0xFFEDF5FD),
+    track: Color(0xFFD5EBCA),
+    iconFaint: Color(0xFFBCCAD5),
+    dayMuted: Color(0xFFB8C7D1),
+    navIdle: Color(0xFF778B98),
+    shadow: Color(0xFF1E3A4A),
+    onOrange: Color(0xFFFFFFFF),
+    warning: Color(0xFFC8274F),
+    warningBg: Color(0xFFFCE9EE),
+    warningInk: Color(0xFF8E1B3A),
+    progress: Color(0xFF4F9FE3),
+    progressTrack: Color(0xFFCAE2F7),
+    success: Color(0xFF1E8F86),
+    successBg: Color(0xFFDFEFEE),
+    successInk: Color(0xFF125752),
+    tabActive: Color(0xFF1A837E),
+    targetFill: Color(0xFF2E8643),
+  );
+
   bool get isDark => brightness == Brightness.dark;
 
   static AppColors of(BuildContext context) => Theme.of(context).extension<AppColors>()!;
@@ -496,6 +558,8 @@ class AppColors extends ThemeExtension<AppColors> {
       success: o(_success, other._success, yellow, other.yellow),
       successBg: o(_successBg, other._successBg, yellowChipBg, other.yellowChipBg),
       successInk: o(_successInk, other._successInk, yellowInk, other.yellowInk),
+      tabActive: o(_tabActive, other._tabActive, orange, other.orange),
+      targetFill: o(_targetFill, other._targetFill, orange, other.orange),
     );
   }
 }

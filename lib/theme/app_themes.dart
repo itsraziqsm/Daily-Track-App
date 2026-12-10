@@ -91,7 +91,16 @@ class AppThemes {
     colors: AppColors.abyssus,
   );
 
-  static const all = [sol, luna, soren, parvata, imperium, abyssus];
+  static const grundorf = AppThemeOption(
+    id: 'grundorf',
+    name: 'Gründorf',
+    description: 'Padang hijau di bawah langit biru muda',
+    icon: LucideIcons.trees,
+    colors: AppColors.grundorf,
+    object: grundorfObject,
+  );
+
+  static const all = [sol, luna, soren, parvata, imperium, abyssus, grundorf];
 
   /// Tema dengan [id]; null untuk [system] atau id yang tidak dikenal.
   static AppThemeOption? byId(String id) => all.where((t) => t.id == id).firstOrNull;

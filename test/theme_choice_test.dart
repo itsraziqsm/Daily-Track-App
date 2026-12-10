@@ -27,6 +27,7 @@ void main() {
     expect(AppThemes.byId('imperium'), AppThemes.imperium);
     expect(AppThemes.byId('abyssus'), AppThemes.abyssus);
     expect(AppColors.abyssus.isDark, isTrue);
+    expect(AppThemes.byId('grundorf'), AppThemes.grundorf);
     expect(AppThemes.normalize('ocean'), 'soren', reason: 'Ocean Sandbar berganti nama jadi Soren');
     expect(AppThemes.normalize('pluto'), AppThemes.system, reason: 'tema tak dikenal kembali ke ikuti perangkat');
   });
@@ -62,6 +63,12 @@ void main() {
       expect(c.progressTrackOr(c.lineSoft2), c.lineSoft2);
       expect(c.successInkOr(c.yellowInk2), c.yellowInk2);
     }
+    for (final c in [AppColors.sol, AppColors.luna, AppColors.soren, AppColors.parvata, AppColors.imperium, AppColors.abyssus]) {
+      expect(c.tabActive, c.orange);
+      expect(c.targetFill, c.orange);
+    }
+    expect(AppColors.grundorf.tabActive, const Color(0xFF1A837E));
+    expect(AppColors.grundorf.targetFill, const Color(0xFF2E8643));
     const imp = AppColors.imperium;
     expect(imp.progress, const Color(0xFF7D7B3A), reason: 'zaitun');
     expect(imp.progressOr(imp.orange), const Color(0xFF7D7B3A));

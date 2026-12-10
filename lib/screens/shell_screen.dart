@@ -154,7 +154,7 @@ class _ShellScreenState extends State<ShellScreen> {
                           child: Icon(
                             _tabIcons[i].icon,
                             size: 24,
-                            color: _tab == i ? c.orange : c.navIdle,
+                            color: _tab == i ? c.tabActive : c.navIdle,
                           ),
                         ),
                       ),

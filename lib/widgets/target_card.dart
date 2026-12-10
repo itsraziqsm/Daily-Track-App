@@ -83,7 +83,7 @@ class TargetCard extends StatelessWidget {
         clipBehavior: Clip.antiAlias,
         decoration: BoxDecoration(
           color: c.card,
-          border: Border.all(color: complete ? c.orange.withValues(alpha: 0.55) : c.line, width: 1.5),
+          border: Border.all(color: complete ? c.targetFill.withValues(alpha: 0.55) : c.line, width: 1.5),
           borderRadius: BorderRadius.circular(18),
         ),
         child: Stack(
@@ -177,7 +177,7 @@ class TargetCard extends StatelessWidget {
 
 /// Warna isian progres di kartu target: oranye tema yang dilembutkan, supaya
 /// teks gelap di atasnya tetap terbaca.
-Color targetFillColor(AppColors c) => Color.alphaBlend(c.orange.withValues(alpha: c.isDark ? 0.24 : 0.2), c.card);
+Color targetFillColor(AppColors c) => Color.alphaBlend(c.targetFill.withValues(alpha: c.isDark ? 0.24 : 0.2), c.card);
 
 class TargetProgressBar extends StatelessWidget {
   final double fraction;
