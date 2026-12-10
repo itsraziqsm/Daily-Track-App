@@ -75,7 +75,15 @@ class AppThemes {
     object: parvataObject,
   );
 
-  static const all = [sol, luna, soren, parvata];
+  static const imperium = AppThemeOption(
+    id: 'imperium',
+    name: 'Imperium',
+    description: 'Terakota Forum di atas marmer Atrium',
+    icon: LucideIcons.landmark,
+    colors: AppColors.imperium,
+  );
+
+  static const all = [sol, luna, soren, parvata, imperium];
 
   /// Tema dengan [id]; null untuk [system] atau id yang tidak dikenal.
   static AppThemeOption? byId(String id) => all.where((t) => t.id == id).firstOrNull;

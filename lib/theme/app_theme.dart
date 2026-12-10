@@ -300,6 +300,49 @@ class AppColors extends ThemeExtension<AppColors> {
     warningInk: Color(0xFFB3321F),
   );
 
+  /// Imperium: terakota Forum di atas marmer Atrium. Token progress dan
+  /// success dari JSON-nya belum dipakai (belum ada di [AppColors]).
+  static const imperium = AppColors(
+    brightness: Brightness.light,
+    bg: Color(0xFFF5F0E6),
+    card: Color(0xFFFFFFFF),
+    ink: Color(0xFF2E2B28),
+    inkMuted: Color(0xFF62605E),
+    inkMuted2: Color(0xFF757371),
+    inkMuted3: Color(0xFF565351),
+    line: Color(0xFFE4E3E3),
+    lineSoft: Color(0xFFEDEDED),
+    lineSoft2: Color(0xFFF5F4F4),
+    yellow: Color(0xFFE2A06B),
+    yellowBg: Color(0xFFFCF6F2),
+    yellowBorder: Color(0xFFF6E2D3),
+    yellowBorder2: Color(0xFFEFCBAE),
+    yellowChipBg: Color(0xFFF9ECE1),
+    yellowChipBorder: Color(0xFFF0D0B5),
+    yellowInk: Color(0xFF483322),
+    yellowInk2: Color(0xFF7A563A),
+    yellowInk3: Color(0xFF725339),
+    onYellow: Color(0xFF443020),
+    orange: Color(0xFFC2502C),
+    orangeChipBg: Color(0xFFF7E8E4),
+    orangeChipInk: Color(0xFF9B4023),
+    cancelledDot: Color(0xFFDDD8CF),
+    cancelledDot2: Color(0xFFD3CFC6),
+    rowBg: Color(0xFFFCFAF6),
+    cardWarm: Color(0xFFFDFAF7),
+    cardCancelled: Color(0xFFF8F5EF),
+    inset: Color(0xFFF7F3EB),
+    track: Color(0xFFF6E1D0),
+    iconFaint: Color(0xFFC9C5BC),
+    dayMuted: Color(0xFFC5C1B8),
+    navIdle: Color(0xFF8C8881),
+    shadow: Color(0xFF2E2B28),
+    onOrange: Color(0xFFFFFFFF),
+    warning: Color(0xFFC8274F),
+    warningBg: Color(0xFFFCE9EE),
+    warningInk: Color(0xFF8E1B3A),
+  );
+
   bool get isDark => brightness == Brightness.dark;
 
   static AppColors of(BuildContext context) => Theme.of(context).extension<AppColors>()!;
