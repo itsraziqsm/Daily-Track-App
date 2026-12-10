@@ -7,6 +7,7 @@ import 'package:grou/providers/schedule_provider.dart';
 import 'package:grou/screens/theme_picker_screen.dart';
 import 'package:grou/theme/app_theme.dart';
 import 'package:grou/theme/app_themes.dart';
+import 'package:grou/widgets/theme_page_indicator.dart';
 import 'package:grou/widgets/theme_preview_card.dart';
 import 'package:provider/provider.dart';
 
@@ -121,12 +122,25 @@ void main() {
   testWidgets('mengetuk titik indikator pindah halaman', (tester) async {
     await openPicker(tester, AppThemes.system);
     expect(find.text('Sekarang: Sol'), findsOneWidget);
-    await tester.tap(find.bySemanticsLabel('Parvata'));
+    // Dua titik di kanan garis: Ikuti perangkat → Sol → Luna.
+    await tester.tap(find.bySemanticsLabel('Luna'));
     await tester.pumpAndSettle();
-    expect(scaffoldBg(tester), AppColors.parvata.bg);
+    expect(scaffoldBg(tester), AppColors.luna.bg);
     await tester.tap(find.text('Pakai'));
     await tester.pumpAndSettle();
-    expect(provider.calls, ['parvata']);
+    expect(provider.calls, ['luna']);
+  });
+
+  testWidgets('tanpa ujung: dari halaman pertama geser ke kiri ke tema terakhir', (tester) async {
+    await openPicker(tester, AppThemes.system);
+    await tester.drag(find.byType(PageView), const Offset(500, 0));
+    await tester.pumpAndSettle();
+    final last = AppThemes.all.last;
+    expect(find.text(last.name), findsOneWidget);
+    expect(scaffoldBg(tester), last.colors.bg);
+    // Indikator hanya memuat lima elemen: dua titik, garis, dua titik.
+    final dots = find.descendant(of: find.byType(ThemePageIndicator), matching: find.byType(GestureDetector));
+    expect(dots, findsNWidgets(5));
   });
 
   test('ink di atas panel kartu kontras minimal 4,5 : 1 di semua tema', () {

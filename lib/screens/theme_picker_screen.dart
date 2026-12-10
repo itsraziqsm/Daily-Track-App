@@ -46,7 +46,13 @@ class ThemePickerScreen extends StatefulWidget {
 class _ThemePickerScreenState extends State<ThemePickerScreen> {
   late final String _current;
   late final PageController _controller;
+
+  /// Indeks tema yang tampil di [_pages].
   late int _index;
+
+  /// Carousel tanpa ujung: halaman ke-n menampilkan tema `n % jumlah`.
+  /// Dimulai jauh dari nol supaya bisa digeser ke kiri tanpa batas.
+  static const _loops = 1000;
 
   @override
   void initState() {
@@ -54,7 +60,7 @@ class _ThemePickerScreenState extends State<ThemePickerScreen> {
     _current = context.read<ScheduleProvider>().themeId;
     final ids = [AppThemes.system, for (final t in AppThemes.all) t.id];
     _index = math.max(0, ids.indexOf(_current));
-    _controller = PageController(initialPage: _index);
+    _controller = PageController(initialPage: _loops * ids.length + _index);
   }
 
   @override
@@ -85,11 +91,14 @@ class _ThemePickerScreenState extends State<ThemePickerScreen> {
     navigator.pop();
   }
 
-  void _goTo(int index, bool reduceMotion) {
+  /// Pindah [delta] halaman dari halaman yang sedang tampil.
+  void _goBy(int delta, bool reduceMotion) {
+    if (delta == 0) return;
+    final target = (_controller.page ?? _controller.initialPage.toDouble()).round() + delta;
     if (reduceMotion) {
-      _controller.jumpToPage(index);
+      _controller.jumpToPage(target);
     } else {
-      _controller.animateToPage(index, duration: const Duration(milliseconds: 320), curve: Curves.easeOutCubic);
+      _controller.animateToPage(target, duration: const Duration(milliseconds: 320), curve: Curves.easeOutCubic);
     }
   }
 
@@ -156,10 +165,9 @@ class _ThemePickerScreenState extends State<ThemePickerScreen> {
                       ),
                       PageView.builder(
                         controller: _controller,
-                        itemCount: pages.length,
-                        onPageChanged: (i) => setState(() => _index = i),
+                        onPageChanged: (i) => setState(() => _index = i % pages.length),
                         itemBuilder: (context, i) {
-                          final p = pages[i];
+                          final p = pages[i % pages.length];
                           return Stack(
                             children: [
                               Positioned(
@@ -186,13 +194,12 @@ class _ThemePickerScreenState extends State<ThemePickerScreen> {
                         bottom: bottomInset + 32,
                         child: Center(
                           child: ThemePageIndicator(
+                            controller: _controller,
                             count: pages.length,
-                            index: _index,
-                            width: size.width * 0.7,
                             maxWidth: size.width - 32,
                             duration: duration,
                             labels: [for (final p in pages) p.name],
-                            onTap: (i) => _goTo(i, reduceMotion),
+                            onTap: (d) => _goBy(d, reduceMotion),
                           ),
                         ),
                       ),
