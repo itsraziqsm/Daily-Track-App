@@ -52,8 +52,8 @@ class ThemePageIndicator extends StatelessWidget {
             width: width < needed ? needed : width,
             height: 40,
             decoration: BoxDecoration(
-              color: c.ink.withValues(alpha: 0.10),
-              borderRadius: BorderRadius.circular(20),
+              color: c.ink.withValues(alpha: 0.16),
+              borderRadius: BorderRadius.circular(14),
               border: Border.all(color: c.card, width: 1.5),
             ),
           ),
