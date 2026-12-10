@@ -302,8 +302,8 @@ class _InstallmentCard extends StatelessWidget {
                 child: LinearProgressIndicator(
                   value: progress,
                   minHeight: 6,
-                  color: done ? c.yellowInk2 : c.orange,
-                  backgroundColor: c.track,
+                  color: done ? c.successInkOr(c.yellowInk2) : c.progressOr(c.orange),
+                  backgroundColor: c.progressTrack,
                 ),
               ),
             ],

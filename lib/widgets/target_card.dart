@@ -192,7 +192,7 @@ class TargetProgressBar extends StatelessWidget {
         height: 8,
         child: Stack(
           children: [
-            Positioned.fill(child: ColoredBox(color: c.lineSoft2)),
+            Positioned.fill(child: ColoredBox(color: c.progressTrackOr(c.lineSoft2))),
             TweenAnimationBuilder<double>(
               tween: Tween(end: fraction.clamp(0.0, 1.0)),
               duration: const Duration(milliseconds: 450),
@@ -200,7 +200,7 @@ class TargetProgressBar extends StatelessWidget {
               builder: (context, value, _) => FractionallySizedBox(
                 widthFactor: value,
                 heightFactor: 1,
-                child: DecoratedBox(decoration: BoxDecoration(color: c.yellow, borderRadius: BorderRadius.circular(99))),
+                child: DecoratedBox(decoration: BoxDecoration(color: c.progress, borderRadius: BorderRadius.circular(99))),
               ),
             ),
           ],
@@ -222,13 +222,13 @@ class TargetStatusChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = AppColors.of(context);
     final (label, icon, bg, ink) = switch (status) {
-      TargetStatus.achieved => ('Tercapai', LucideIcons.check, c.yellowChipBg, c.yellowInk),
+      TargetStatus.achieved => ('Tercapai', LucideIcons.check, c.successBg, c.successInk),
       TargetStatus.onTrack => ('Sesuai jalur', LucideIcons.trendingUp, c.rowBg, c.inkMuted3),
       TargetStatus.behind => ('Perlu dikejar', LucideIcons.triangleAlert, c.warningBg, c.warningInk),
       TargetStatus.missed => ('Lewat tenggat', LucideIcons.clock, c.warningBg, c.warningInk),
       TargetStatus.ongoing => ('Berjalan', LucideIcons.circleDot, c.rowBg, c.inkMuted3),
-      TargetStatus.fundsAmple => ('Dana sangat mencukupi', LucideIcons.circleCheckBig, c.yellowChipBg, c.yellowInk),
-      TargetStatus.fundsEnough => ('Dana cukup', LucideIcons.check, c.yellowChipBg, c.yellowInk2),
+      TargetStatus.fundsAmple => ('Dana sangat mencukupi', LucideIcons.circleCheckBig, c.successBg, c.successInk),
+      TargetStatus.fundsEnough => ('Dana cukup', LucideIcons.check, c.successBg, c.successInkOr(c.yellowInk2)),
       TargetStatus.purchased => ('Sudah dibeli', LucideIcons.shoppingBag, c.rowBg, c.inkMuted3),
     };
     return Container(

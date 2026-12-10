@@ -14,7 +14,7 @@ Color? historyDotColor(AppColors c, List<DailyLog>? logs) {
   if (logs == null || logs.isEmpty) return null;
   if (logs.any((l) => l.status == LogStatus.late)) return c.warning;
   if (logs.any((l) => l.status == LogStatus.cancelled)) return c.cancelledDot2;
-  return c.yellow;
+  return c.success;
 }
 
 /// Titik status satu hari; kosong (transparan) bila belum ada log.
@@ -42,7 +42,7 @@ class HistoryStatusLegend extends StatelessWidget {
       spacing: 12,
       runSpacing: 8,
       children: [
-        LegendDot(color: c.yellow, label: 'Hari sempurna'),
+        LegendDot(color: c.success, label: 'Hari sempurna'),
         LegendDot(color: c.orange, label: 'Ada terlambat'),
         LegendDot(color: c.cancelledDot2, label: 'Ada pembatalan'),
       ],

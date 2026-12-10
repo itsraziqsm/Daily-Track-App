@@ -1,3 +1,4 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:grou/db/database_helper.dart';
 import 'package:grou/providers/schedule_provider.dart';
@@ -46,5 +47,25 @@ void main() {
     await provider.setTheme('luna');
     expect(provider.themeId, 'luna');
     expect(await ScheduleProvider.readThemeId(), 'luna');
+  });
+
+  test('token progres/sukses opsional: tema lama tetap memakai warna lamanya', () {
+    for (final c in [AppColors.sol, AppColors.luna, AppColors.soren, AppColors.parvata]) {
+      expect(c.progress, c.yellow);
+      expect(c.progressTrack, c.track);
+      expect(c.success, c.yellow);
+      expect(c.successBg, c.yellowChipBg);
+      expect(c.successInk, c.yellowInk);
+      expect(c.progressOr(c.orange), c.orange);
+      expect(c.progressTrackOr(c.lineSoft2), c.lineSoft2);
+      expect(c.successInkOr(c.yellowInk2), c.yellowInk2);
+    }
+    const imp = AppColors.imperium;
+    expect(imp.progress, const Color(0xFF7D7B3A), reason: 'zaitun');
+    expect(imp.progressOr(imp.orange), const Color(0xFF7D7B3A));
+    expect(imp.success, const Color(0xFF3E7D4F));
+    // Peralihan dua tema tanpa token tetap tanpa token.
+    final mid = AppColors.sol.lerp(AppColors.luna, 0.5);
+    expect(mid.progressOr(mid.orange), mid.orange);
   });
 }

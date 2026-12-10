@@ -261,8 +261,8 @@ class _SummaryCard extends StatelessWidget {
               child: LayoutBuilder(
                 builder: (context, box) => Stack(
                   children: [
-                    Positioned.fill(child: ColoredBox(color: c.track)),
-                    Positioned(left: 0, top: 0, bottom: 0, width: box.maxWidth * fixedPart, child: ColoredBox(color: c.orange)),
+                    Positioned.fill(child: ColoredBox(color: c.progressTrack)),
+                    Positioned(left: 0, top: 0, bottom: 0, width: box.maxWidth * fixedPart, child: ColoredBox(color: c.progressOr(c.orange))),
                     if (variablePart > 0)
                       Positioned(
                         left: box.maxWidth * fixedPart + (fixedPart > 0 ? 2 : 0),
@@ -281,7 +281,7 @@ class _SummaryCard extends StatelessWidget {
             spacing: 14,
             runSpacing: 4,
             children: [
-              _Legend(color: c.orange, label: 'Tetap ${formatRupiahShort(s.fixedExpense)}'),
+              _Legend(color: c.progressOr(c.orange), label: 'Tetap ${formatRupiahShort(s.fixedExpense)}'),
               _Legend(color: c.yellow, label: 'Tidak tetap ${formatRupiahShort(s.variableExpense)}'),
             ],
           ),

@@ -542,8 +542,8 @@ class _DebtSheetState extends State<_DebtSheet> {
           child: LinearProgressIndicator(
             value: debt.total <= 0 ? 1 : (paid / debt.total).clamp(0.0, 1.0),
             minHeight: 7,
-            color: left <= 0 ? c.yellowInk2 : c.orange,
-            backgroundColor: c.track,
+            color: left <= 0 ? c.successInkOr(c.yellowInk2) : c.progressOr(c.orange),
+            backgroundColor: c.progressTrack,
           ),
         ),
         const SizedBox(height: 16),

@@ -63,7 +63,7 @@ class ActivityTile extends StatelessWidget {
         : isLate
             ? c.orange
             : isDone
-                ? c.yellow
+                ? c.success
                 : isRunning
                     ? c.orange
                     : c.cancelledDot;
@@ -243,7 +243,7 @@ class ActivityTile extends StatelessWidget {
                               idleBorder: c.cancelledDot,
                               background: c.card,
                               styleOf: (m) => switch (m) {
-                                StatusMark.check => StatusMarkStyle(ring: c.yellow, fill: c.yellow, ink: Colors.white),
+                                StatusMark.check => StatusMarkStyle(ring: c.success, fill: c.success, ink: Colors.white),
                                 StatusMark.late => StatusMarkStyle(ring: c.warning, fill: c.warning, ink: Colors.white),
                                 // Dibatalkan tanpa isian: silang di lingkaran
                                 // kosong. Cincinnya sewarna silang, sedikit

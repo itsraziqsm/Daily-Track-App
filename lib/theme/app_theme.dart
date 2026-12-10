@@ -90,6 +90,40 @@ class AppColors extends ThemeExtension<AppColors> {
   final Color warningBg;
   final Color warningInk;
 
+  // Token opsional. Tema yang tidak mengisinya memakai warna lama
+  // (lihat getter di bawah), jadi tampilannya tidak berubah.
+  final Color? _progress;
+  final Color? _progressTrack;
+  final Color? _success;
+  final Color? _successBg;
+  final Color? _successInk;
+
+  /// Isian bar progres berbentuk garis. Bawaan: [yellow].
+  Color get progress => _progress ?? yellow;
+
+  /// Jalur di belakang bar progres. Bawaan: [track].
+  Color get progressTrack => _progressTrack ?? track;
+
+  /// Status selesai/tercapai: centang, titik riwayat, hari beruntun.
+  /// Bawaan: [yellow].
+  Color get success => _success ?? yellow;
+
+  /// Latar chip berstatus berhasil. Bawaan: [yellowChipBg].
+  Color get successBg => _successBg ?? yellowChipBg;
+
+  /// Tinta chip berstatus berhasil. Bawaan: [yellowInk].
+  Color get successInk => _successInk ?? yellowInk;
+
+  /// Seperti [progress], untuk tempat yang dulu memakai [before] (mis.
+  /// oranye di bar cicilan) supaya tema tanpa token ini tetap sama.
+  Color progressOr(Color before) => _progress ?? before;
+
+  /// Seperti [progressTrack], dengan warna lama [before].
+  Color progressTrackOr(Color before) => _progressTrack ?? before;
+
+  /// Seperti [successInk], dengan warna lama [before].
+  Color successInkOr(Color before) => _successInk ?? before;
+
   const AppColors({
     required this.brightness,
     required this.bg,
@@ -129,7 +163,16 @@ class AppColors extends ThemeExtension<AppColors> {
     required this.warning,
     required this.warningBg,
     required this.warningInk,
-  });
+    Color? progress,
+    Color? progressTrack,
+    Color? success,
+    Color? successBg,
+    Color? successInk,
+  })  : _progress = progress,
+        _progressTrack = progressTrack,
+        _success = success,
+        _successBg = successBg,
+        _successInk = successInk;
 
   /// Tema Sol: krem terang.
   static const sol = AppColors(
@@ -300,8 +343,8 @@ class AppColors extends ThemeExtension<AppColors> {
     warningInk: Color(0xFFB3321F),
   );
 
-  /// Imperium: terakota Forum di atas marmer Atrium. Token progress dan
-  /// success dari JSON-nya belum dipakai (belum ada di [AppColors]).
+  /// Imperium: terakota Forum di atas marmer Atrium, progres zaitun dan
+  /// status selesai hijau.
   static const imperium = AppColors(
     brightness: Brightness.light,
     bg: Color(0xFFF5F0E6),
@@ -341,6 +384,11 @@ class AppColors extends ThemeExtension<AppColors> {
     warning: Color(0xFFC8274F),
     warningBg: Color(0xFFFCE9EE),
     warningInk: Color(0xFF8E1B3A),
+    progress: Color(0xFF7D7B3A),
+    progressTrack: Color(0xFFD5D5C0),
+    success: Color(0xFF3E7D4F),
+    successBg: Color(0xFFEAF3EA),
+    successInk: Color(0xFF2D5A39),
   );
 
   bool get isDark => brightness == Brightness.dark;
@@ -355,6 +403,7 @@ class AppColors extends ThemeExtension<AppColors> {
   AppColors lerp(covariant AppColors? other, double t) {
     if (other == null) return this;
     Color c(Color a, Color b) => Color.lerp(a, b, t)!;
+    Color? o(Color? a, Color? b, Color fa, Color fb) => a == null && b == null ? null : c(a ?? fa, b ?? fb);
     return AppColors(
       brightness: t < 0.5 ? brightness : other.brightness,
       bg: c(bg, other.bg),
@@ -394,6 +443,12 @@ class AppColors extends ThemeExtension<AppColors> {
       warning: c(warning, other.warning),
       warningBg: c(warningBg, other.warningBg),
       warningInk: c(warningInk, other.warningInk),
+      // Token opsional: tetap kosong bila kedua tema tidak mengisinya.
+      progress: o(_progress, other._progress, yellow, other.yellow),
+      progressTrack: o(_progressTrack, other._progressTrack, track, other.track),
+      success: o(_success, other._success, yellow, other.yellow),
+      successBg: o(_successBg, other._successBg, yellowChipBg, other.yellowChipBg),
+      successInk: o(_successInk, other._successInk, yellowInk, other.yellowInk),
     );
   }
 }

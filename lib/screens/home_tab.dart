@@ -322,7 +322,7 @@ class _HeaderDelegate extends SliverPersistentHeaderDelegate {
                         height: 14,
                         child: Row(
                           children: [
-                            _Legend(color: c.yellow, label: 'Selesai'),
+                            _Legend(color: c.progress, label: 'Selesai'),
                             const SizedBox(width: 14),
                             _Legend(color: c.warning, label: 'Terlambat'),
                             const SizedBox(width: 14),
@@ -379,9 +379,9 @@ class _ProgressBar extends StatelessWidget {
         height: 9,
         child: Stack(
           children: [
-            Positioned.fill(child: Container(color: c.track)),
+            Positioned.fill(child: Container(color: c.progressTrack)),
             _ProgressSegment(fraction: donePct + latePct, color: c.warning),
-            _ProgressSegment(fraction: donePct, color: c.yellow),
+            _ProgressSegment(fraction: donePct, color: c.progress),
           ],
         ),
       ),
