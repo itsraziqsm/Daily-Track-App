@@ -93,7 +93,11 @@ class BiometricAuth {
 /// Kunci aplikasi: cakupan, kode, biometrik, dan status terbuka sesi ini.
 ///
 /// Ini kunci tampilan, bukan enkripsi: data di database tidak ikut
-/// dienkripsi. Kode disimpan sebagai hash SHA-256 bergaram, bukan teks asli.
+/// dienkripsi. Kode disimpan sebagai hash PBKDF2-HMAC-SHA256 bergaram
+/// ([hashIterations] putaran), bukan teks asli, supaya isi database yang
+/// bocor tidak bisa dicoba-coba dengan cepat. Hash lama (SHA-256 satu
+/// putaran) tetap diterima dan langsung diganti ke format baru saat kode
+/// benar dimasukkan.
 class AppLock extends ChangeNotifier {
   static const pinLength = 6;
   static const minPatternDots = 4;
@@ -104,6 +108,19 @@ class AppLock extends ChangeNotifier {
   /// Setelah sekian kali salah berturut-turut, kode dikunci sementara.
   static const maxAttempts = 5;
   static const lockoutStep = Duration(seconds: 30);
+
+  /// Putaran PBKDF2. Dibuat ulang di isolate terpisah, jadi tidak
+  /// menahan UI; tes boleh mengecilkannya supaya cepat.
+  @visibleForTesting
+  static int hashIterations = 120000;
+
+  /// Hitung hash di isolate terpisah. Tes widget yang berjalan di waktu
+  /// palsu mematikannya, karena isolate tidak maju di sana.
+  @visibleForTesting
+  static bool hashInIsolate = true;
+
+  /// Awalan hash format PBKDF2: `pbkdf2-sha256$<putaran>$<hex>`.
+  static const _pbkdf2Prefix = 'pbkdf2-sha256';
 
   static const _scopeKey = 'auth.scope';
   static const _areasKey = 'auth.areas';
@@ -207,7 +224,61 @@ class AppLock extends ChangeNotifier {
     notifyListeners();
   }
 
-  static String _digest(String salt, String pin) => sha256.convert(utf8.encode('$salt:$pin')).toString();
+  /// Hash lama (sebelum 1.3.0): SHA-256 satu putaran. Hanya untuk dicocokkan.
+  static String _legacyDigest(String salt, String secret) => sha256.convert(utf8.encode('$salt:$secret')).toString();
+
+  /// PBKDF2-HMAC-SHA256 (RFC 8018) dengan keluaran satu blok, 32 byte.
+  @visibleForTesting
+  static List<int> pbkdf2(List<int> password, List<int> salt, int iterations) {
+    final hmac = Hmac(sha256, password);
+    var u = hmac.convert([...salt, 0, 0, 0, 1]).bytes;
+    final out = List<int>.of(u);
+    for (var i = 1; i < iterations; i++) {
+      u = hmac.convert(u).bytes;
+      for (var j = 0; j < out.length; j++) {
+        out[j] ^= u[j];
+      }
+    }
+    return out;
+  }
+
+  static String _pbkdf2Hex(List<Object> args) {
+    final [salt as String, secret as String, iterations as int] = args;
+    final bytes = pbkdf2(utf8.encode(secret), base64Decode(salt), iterations);
+    return bytes.map((b) => b.toRadixString(16).padLeft(2, '0')).join();
+  }
+
+  /// Hash format baru untuk [secret], dihitung di isolate terpisah.
+  static Future<String> _hashSecret(String salt, String secret, int iterations) async {
+    final args = <Object>[salt, secret, iterations];
+    final hex = hashInIsolate ? await compute(_pbkdf2Hex, args) : _pbkdf2Hex(args);
+    return '$_pbkdf2Prefix\$$iterations\$$hex';
+  }
+
+  /// Mencocokkan [secret] dengan [stored], format baru maupun lama.
+  static Future<bool> _matches(String salt, String stored, String secret) async {
+    final parts = stored.split(r'$');
+    if (parts.length == 3 && parts[0] == _pbkdf2Prefix) {
+      final iterations = int.tryParse(parts[1]);
+      if (iterations == null || iterations < 1) return false;
+      return _constantTimeEquals(await _hashSecret(salt, secret, iterations), stored);
+    }
+    return _constantTimeEquals(_legacyDigest(salt, secret), stored);
+  }
+
+  /// Perbandingan yang lamanya tidak bergantung pada posisi beda pertama.
+  static bool _constantTimeEquals(String a, String b) {
+    if (a.length != b.length) return false;
+    var diff = 0;
+    for (var i = 0; i < a.length; i++) {
+      diff |= a.codeUnitAt(i) ^ b.codeUnitAt(i);
+    }
+    return diff == 0;
+  }
+
+  /// Hash yang tersimpan sudah memakai format PBKDF2.
+  @visibleForTesting
+  bool get usesStrongHash => _hash?.startsWith('$_pbkdf2Prefix\$') ?? false;
 
   /// Membuat atau mengganti kode/pola, sekaligus metodenya. Sesi ini
   /// dianggap sudah terbuka, karena pengguna baru saja membuktikan dirinya.
@@ -218,8 +289,9 @@ class AppLock extends ChangeNotifier {
     final random = Random.secure();
     final salt = base64Encode(List<int>.generate(16, (_) => random.nextInt(256)));
     _method = method;
+    final hash = await _hashSecret(salt, secret, hashIterations);
     _salt = salt;
-    _hash = _digest(salt, secret);
+    _hash = hash;
     await _db.setSetting(_methodKey, method.name);
     await _db.setSetting(_saltKey, salt);
     await _db.setSetting(_hashKey, _hash!);
@@ -231,8 +303,30 @@ class AppLock extends ChangeNotifier {
   /// Mencocokkan kode atau pola. Benar → sesi terbuka. Salah berulang →
   /// dikunci sementara, makin lama tiap kesalahan berikutnya.
   Future<bool> verify(String secret) async {
-    if (_hash == null || _salt == null || lockoutRemaining != null) return false;
-    if (_digest(_salt!, secret) == _hash) {
+    // Satu pencocokan dalam satu waktu: hash butuh waktu, dan percobaan yang
+    // berjalan bersamaan bisa melewati batas salah sebelum penguncian.
+    if (_verifying) return false;
+    _verifying = true;
+    try {
+      return await _verify(secret);
+    } finally {
+      _verifying = false;
+    }
+  }
+
+  bool _verifying = false;
+
+  Future<bool> _verify(String secret) async {
+    final salt = _salt;
+    final stored = _hash;
+    if (stored == null || salt == null || lockoutRemaining != null) return false;
+    if (await _matches(salt, stored, secret)) {
+      // Hash lama atau putaran lebih sedikit: simpan ulang dengan format
+      // dan putaran sekarang, mumpung kodenya diketahui.
+      if (!usesStrongHash || !stored.startsWith('$_pbkdf2Prefix\$$hashIterations\$')) {
+        _hash = await _hashSecret(salt, secret, hashIterations);
+        await _db.setSetting(_hashKey, _hash!);
+      }
       await _resetFails();
       _unlocked = true;
       notifyListeners();

@@ -69,3 +69,30 @@ flutter test --update-goldens --dart-define=SCREENSHOTS=true   # + tangkapan lay
 FFI) di kedua mode dan gagal bila ada overflow atau exception layout.
 
 Locale tanggal Indonesia (`id_ID`) diinisialisasi otomatis saat aplikasi start.
+
+## Keamanan
+
+Pemetaan ke OWASP Mobile Top 10 (2024). Aplikasi ini offline: tanpa server, akun, atau
+jaringan, jadi M1 (kredensial), M3 (autentikasi server), M5 (komunikasi) sebagian besar tidak
+berlaku.
+
+| Risiko | Penanganan |
+|---|---|
+| M2 Rantai pasok | Dependensi dipin di `pubspec.yaml`/`pubspec.lock`; font dan ikon dibundel lokal, tidak diambil dari CDN. |
+| M3 Autentikasi | Kunci aplikasi: kode 6 digit atau pola, biometrik opsional (`biometricOnly`). 5 kali salah → dikunci sementara, makin lama tiap salah berikutnya. Pencocokan berjalan satu per satu, jadi percobaan bersamaan tidak bisa melewati batas. |
+| M4 Validasi masukan | Query database memakai parameter (`whereArgs`); nama tabel/kolom di migrasi hanya konstanta. Impor nada dering hanya menerima `audio/*`, maks. 20 MB (dicek juga saat menyalin), nama berkas dibersihkan dari pemisah folder dan karakter kendali. Kanal `delete` hanya menerima URI MediaStore. |
+| M6 Privasi | Notifikasi memakai `NotificationVisibility.private`: isi (nama kegiatan, nominal pengeluaran) disembunyikan di layar kunci yang aman. |
+| M8 Konfigurasi | Lihat `ANDROID_SETUP.md` bagian 4b: `allowBackup=false`, aturan ekstraksi data, tanpa cleartext, `FLAG_SECURE` opsional. |
+| M9 Penyimpanan data | Kode kunci disimpan sebagai PBKDF2-HMAC-SHA256 bergaram acak 16 byte, 120.000 putaran, dibandingkan dengan waktu konstan. Hash lama (SHA-256 satu putaran) otomatis diganti saat kode benar dimasukkan. |
+| M10 Kriptografi | `Random.secure()` untuk garam; PBKDF2 diuji terhadap vektor RFC 7914. |
+| M7 Proteksi biner | Build rilis dengan `--obfuscate --split-debug-info`. |
+
+Batasan yang diketahui:
+
+- **Database tidak dienkripsi.** Kunci aplikasi adalah kunci tampilan. Di HP yang di-root atau
+  lewat cadangan (bila `allowBackup` belum dimatikan), isi database bisa dibaca. Enkripsi penuh
+  butuh dependensi baru (mis. SQLCipher) dan migrasi data, jadi belum dikerjakan.
+- **Kode 6 digit hanya punya 1 juta kemungkinan.** PBKDF2 memperlambat percobaan offline
+  (±0,4 detik per tebakan di desktop) tapi tidak membuatnya mustahil bagi yang sudah memegang
+  isi database.
+- **Penguncian sementara memakai jam perangkat**, jadi memajukan jam bisa mempersingkatnya.

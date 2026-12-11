@@ -289,6 +289,10 @@ class NotificationService {
         importance: Importance.high,
         priority: Priority.high,
         sound: sound == null ? null : UriAndroidNotificationSound(sound),
+        // Isi notifikasi (nama kegiatan/agenda, nominal pengeluaran) tidak
+        // ditampilkan di layar kunci yang aman; yang terlihat hanya nama
+        // aplikasi sampai HP dibuka.
+        visibility: NotificationVisibility.private,
       ),
       iOS: const DarwinNotificationDetails(),
     );

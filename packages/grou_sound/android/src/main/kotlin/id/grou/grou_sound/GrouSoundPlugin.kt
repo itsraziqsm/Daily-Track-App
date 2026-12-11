@@ -100,8 +100,15 @@ class GrouSoundPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, Activity
                     result.success(false)
                     return
                 }
+                val target = Uri.parse(uri)
+                // Hanya berkas MediaStore (salinan dari pickFile) yang boleh
+                // dihapus lewat kanal ini.
+                if (target.scheme != "content" || target.authority != MediaStore.AUTHORITY) {
+                    result.success(false)
+                    return
+                }
                 val deleted = try {
-                    context.contentResolver.delete(Uri.parse(uri), null, null) > 0
+                    context.contentResolver.delete(target, null, null) > 0
                 } catch (e: Exception) {
                     // Misalnya setelah aplikasi dipasang ulang: berkasnya bukan
                     // milik aplikasi ini lagi. Cukup dilepas dari pustaka.
@@ -210,11 +217,24 @@ class GrouSoundPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, Activity
         }
         val resolver = context.contentResolver
         var name = "Nada GroU"
-        resolver.query(source, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c ->
-            if (c.moveToFirst() && !c.isNull(0)) name = c.getString(0)
+        var size = -1L
+        resolver.query(source, arrayOf(OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE), null, null, null)?.use { c ->
+            if (c.moveToFirst()) {
+                if (!c.isNull(0)) name = c.getString(0)
+                if (!c.isNull(1)) size = c.getLong(1)
+            }
         }
-        val title = name.substringBeforeLast('.').ifBlank { name }
+        // Validasi masukan: hanya audio, ukuran wajar, nama tanpa pemisah
+        // folder atau karakter kendali.
         val mime = resolver.getType(source) ?: "audio/mpeg"
+        if (!mime.startsWith("audio/")) {
+            throw IllegalArgumentException("Berkas yang dipilih bukan audio.")
+        }
+        if (size > MAX_AUDIO_BYTES) {
+            throw IllegalArgumentException("Berkas terlalu besar untuk nada dering (maks. 20 MB).")
+        }
+        name = sanitizeName(name)
+        val title = name.substringBeforeLast('.').ifBlank { name }
 
         val values = ContentValues().apply {
             put(MediaStore.Audio.Media.DISPLAY_NAME, name)
@@ -233,7 +253,9 @@ class GrouSoundPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, Activity
             output.use { out ->
                 val input = resolver.openInputStream(source)
                     ?: throw IllegalStateException("Berkas tidak bisa dibaca.")
-                input.use { it.copyTo(out) }
+                // Ukuran dari penyedia bisa kosong atau keliru, jadi batasnya
+                // juga dihitung selama menyalin.
+                input.use { copyLimited(it, out) }
             }
             resolver.update(target, ContentValues().apply {
                 put(MediaStore.Audio.Media.IS_PENDING, 0)
@@ -245,8 +267,34 @@ class GrouSoundPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, Activity
         return mapOf("uri" to target.toString(), "title" to title)
     }
 
+    private fun copyLimited(input: java.io.InputStream, out: java.io.OutputStream) {
+        val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
+        var total = 0L
+        while (true) {
+            val read = input.read(buffer)
+            if (read < 0) break
+            total += read
+            if (total > MAX_AUDIO_BYTES) {
+                throw IllegalArgumentException("Berkas terlalu besar untuk nada dering (maks. 20 MB).")
+            }
+            out.write(buffer, 0, read)
+        }
+    }
+
+    /** Nama berkas yang aman: tanpa pemisah folder, karakter kendali, atau "..". */
+    private fun sanitizeName(raw: String): String {
+        val cleaned = raw
+            .replace(Regex("[\\\\/:*?\"<>|\\p{Cntrl}]"), "_")
+            .replace("..", "_")
+            .trim()
+            .take(MAX_NAME_LENGTH)
+        return cleaned.ifBlank { "Nada GroU" }
+    }
+
     companion object {
         private const val REQUEST_SYSTEM = 47011
         private const val REQUEST_FILE = 47012
+        private const val MAX_AUDIO_BYTES = 20L * 1024 * 1024
+        private const val MAX_NAME_LENGTH = 80
     }
 }

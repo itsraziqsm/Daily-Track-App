@@ -1,3 +1,6 @@
+import 'dart:convert';
+
+import 'package:crypto/crypto.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:grou/db/database_helper.dart';
@@ -30,8 +33,60 @@ void main() {
   });
 
   setUp(() async {
+    // Layar kunci diuji di waktu palsu, tempat isolate tidak berjalan; putaran
+    // dikecilkan supaya tes tetap cepat. Vektor uji di bawah tidak terpengaruh.
+    AppLock.hashInIsolate = false;
+    AppLock.hashIterations = 1000;
     DatabaseHelper.pathOverride = inMemoryDatabasePath;
     await DatabaseHelper.instance.resetForTest();
+  });
+
+  group('hash kode', () {
+    String hex(List<int> b) => b.map((x) => x.toRadixString(16).padLeft(2, '0')).join();
+
+    test('PBKDF2-HMAC-SHA256 cocok dengan vektor uji RFC 7914', () {
+      final p = utf8.encode('password');
+      final salt = utf8.encode('salt');
+      expect(hex(AppLock.pbkdf2(p, salt, 1)), '120fb6cffcf8b32c43e7225256c4f837a86548c92ccc35480805987cb70be17b');
+      expect(hex(AppLock.pbkdf2(p, salt, 2)), 'ae4d0c95af6b46d32d0adff928f06dd02a303f8ef3c251dfd6e2d85a95474c43');
+    });
+
+    test('kode baru disimpan dengan PBKDF2, bukan SHA-256 satu putaran', () async {
+      final lock = AppLock();
+      await lock.load();
+      await lock.setSecret(LockMethod.pin, '482910');
+      final hash = (await DatabaseHelper.instance.getSetting('auth.pinHash'))!;
+      expect(hash, startsWith('pbkdf2-sha256\$${AppLock.hashIterations}\$'));
+      expect(lock.usesStrongHash, isTrue);
+    });
+
+    test('percobaan bersamaan tidak melewati batas salah', () async {
+      final lock = AppLock();
+      await lock.load();
+      await lock.setSecret(LockMethod.pin, '111111');
+      final results = await Future.wait([for (var i = 0; i < 10; i++) lock.verify('111111')]);
+      expect(results.where((ok) => ok), hasLength(1), reason: 'hanya satu yang benar-benar dicocokkan');
+    });
+
+    test('hash lama tetap diterima lalu diganti ke PBKDF2 saat kode benar', () async {
+      final db = DatabaseHelper.instance;
+      const salt = 'c2FsdHNhbHRzYWx0c2FsdA==';
+      await db.setSetting('auth.method', 'pin');
+      await db.setSetting('auth.pinSalt', salt);
+      await db.setSetting('auth.pinHash', sha256.convert(utf8.encode('$salt:135790')).toString());
+      final lock = AppLock();
+      await lock.load();
+      expect(lock.usesStrongHash, isFalse);
+      expect(await lock.verify('000000'), isFalse);
+      expect(lock.usesStrongHash, isFalse, reason: 'kode salah tidak mengubah hash');
+      expect(await lock.verify('135790'), isTrue);
+      expect(lock.usesStrongHash, isTrue);
+      expect(await db.getSetting('auth.pinHash'), startsWith('pbkdf2-sha256\$'));
+
+      final reloaded = AppLock();
+      await reloaded.load();
+      expect(await reloaded.verify('135790'), isTrue);
+    });
   });
 
   group('AppLock', () {

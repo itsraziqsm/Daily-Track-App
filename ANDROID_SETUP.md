@@ -161,6 +161,67 @@ izin notifikasi (di dalam `<manifest>`, di luar `<application>`):
 
 Lalu build ulang penuh (`flutter clean`, `flutter run`), bukan hot restart.
 
+## 4b. Keamanan (disarankan)
+
+Database berisi data keuangan dan hash kode kunci, jadi jangan sampai ikut tersalin keluar
+perangkat atau terlihat di layar aplikasi terbaru.
+
+**a. Matikan cadangan otomatis.** Di `android/app/src/main/AndroidManifest.xml`, pada tag
+`<application>`:
+
+```xml
+<application
+    android:allowBackup="false"
+    android:fullBackupContent="false"
+    android:dataExtractionRules="@xml/data_extraction_rules"
+    android:usesCleartextTraffic="false"
+    ...>
+```
+
+Lalu buat `android/app/src/main/res/xml/data_extraction_rules.xml` (Android 12+):
+
+```xml
+<?xml version="1.0" encoding="utf-8"?>
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="root" />
+        <exclude domain="database" />
+        <exclude domain="sharedpref" />
+        <exclude domain="file" />
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="root" />
+        <exclude domain="database" />
+        <exclude domain="sharedpref" />
+        <exclude domain="file" />
+    </device-transfer>
+</data-extraction-rules>
+```
+
+**b. Sembunyikan isi di daftar aplikasi terbaru (opsional).** `FLAG_SECURE` membuat pratinjau
+di layar aplikasi terbaru kosong dan memblokir tangkapan layar. Konsekuensinya, pengguna tidak
+bisa screenshot aplikasi sama sekali. Di `MainActivity.kt`:
+
+```kotlin
+import android.os.Bundle
+import android.view.WindowManager
+import io.flutter.embedding.android.FlutterFragmentActivity
+
+class MainActivity : FlutterFragmentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        window.setFlags(WindowManager.LayoutParams.FLAG_SECURE, WindowManager.LayoutParams.FLAG_SECURE)
+    }
+}
+```
+
+**c. Build rilis.** Aplikasi tidak memakai internet; izin `INTERNET` dari templat Flutter hanya
+ada di manifest `debug`/`profile`, jangan dipindah ke `main`. Untuk APK yang dibagikan:
+
+```bash
+flutter build apk --release --obfuscate --split-debug-info=build/symbols
+```
+
 ## 5. Setelah itu
 
 ```bash
