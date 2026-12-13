@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../theme/app_theme.dart';
+import 'proof_field.dart';
 
 // Baris daftar di layar-layar Keuangan.
 
@@ -12,9 +13,12 @@ class FinanceRow extends StatelessWidget {
   final String? subtitle;
   final String amount;
   final bool positive;
+
+  /// Nama file bukti; menampilkan ikon yang bisa diketuk untuk melihatnya.
+  final String? proof;
   final VoidCallback? onTap;
 
-  const FinanceRow({super.key, required this.leading, required this.title, this.subtitle, required this.amount, this.positive = false, this.onTap});
+  const FinanceRow({super.key, required this.leading, required this.title, this.subtitle, required this.amount, this.positive = false, this.proof, this.onTap});
 
   @override
   Widget build(BuildContext context) {
@@ -46,7 +50,7 @@ class FinanceRow extends StatelessWidget {
                 ],
               ),
             ),
-            const SizedBox(width: 8),
+            if (proof != null) ProofBadge(name: proof!) else const SizedBox(width: 8),
             Text(amount, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: positive ? c.yellowInk2 : c.ink)),
           ],
         ),

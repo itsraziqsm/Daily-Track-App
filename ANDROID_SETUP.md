@@ -222,6 +222,20 @@ ada di manifest `debug`/`profile`, jangan dipindah ke `main`. Untuk APK yang dib
 flutter build apk --release --obfuscate --split-debug-info=build/symbols
 ```
 
+## 4c. Bukti transaksi (kamera & galeri)
+
+Fitur **Sertakan bukti** memakai `image_picker`. Tidak ada yang perlu ditambahkan ke manifest:
+
+- **Galeri** memakai Photo Picker Android (tanpa izin penyimpanan).
+- **Kamera** membuka aplikasi kamera bawaan HP lewat intent, jadi izin `CAMERA` tidak
+  diperlukan. Jangan menambahkan `<uses-permission android:name="android.permission.CAMERA" />`
+  kecuali memang perlu: begitu izin itu dideklarasikan, Android mewajibkan izin diminta dulu
+  sebelum kamera bawaan boleh dibuka (image_picker akan memintanya).
+- File bukti ada di folder data aplikasi (`files/proofs/`), ikut terhapus saat aplikasi
+  dihapus dan ikut terlindungi oleh `allowBackup=false` dari bagian 4b.
+- Di HP dengan memori sangat sempit, Android kadang menutup GroU saat kamera terbuka. Bila itu
+  terjadi, modal tertutup dan fotonya tidak tersimpan; cukup ulangi.
+
 ## 5. Setelah itu
 
 ```bash

@@ -32,6 +32,12 @@ dependencies:
   # Plugin lokal (Android): pemilih nada dering, unggah file audio, pratinjau.
   grou_sound:
     path: packages/grou_sound
+  # Bukti transaksi: ambil dari kamera bawaan / galeri, folder privat untuk
+  # menyimpannya, dan reduksi (ubah ukuran, buang EXIF, simpan ulang JPEG)
+  # dengan pustaka gambar Dart murni tanpa kode native.
+  image_picker: ^1.2.4
+  path_provider: ^2.1.6
+  image: ^4.13.1
 
 dev_dependencies:
   flutter_test:

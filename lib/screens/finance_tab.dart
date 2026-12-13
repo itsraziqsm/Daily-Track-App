@@ -187,6 +187,7 @@ class _FinanceTabState extends State<FinanceTab> {
               },
               amount: '${e.kind == FinanceEntryKind.income ? '+' : '−'}${formatRupiah(e.amount)}',
               positive: e.kind == FinanceEntryKind.income,
+              proof: e.proof,
               onTap: e.kind == FinanceEntryKind.withdrawal ? null : () => showFinanceEntrySheet(context, kind: e.kind, date: e.date, entry: e),
             ),
           ],

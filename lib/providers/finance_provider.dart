@@ -4,6 +4,7 @@ import '../db/database_helper.dart';
 import '../models/finance.dart';
 import '../models/notification_prefs.dart';
 import '../services/notification_service.dart';
+import '../services/proof_storage.dart';
 import '../utils/number_format.dart';
 import '../utils/app_time.dart';
 
@@ -84,6 +85,7 @@ class SavingsProjection {
 /// tetap, saldo tabungan, dan proyeksinya.
 class FinanceProvider extends ChangeNotifier {
   final DatabaseHelper _db = DatabaseHelper.instance;
+  final ProofStorage _proofs = ProofStorage.instance;
 
   /// Bagian pemasukan bulanan yang memicu pengingat pengeluaran.
   static const spendingAlertShare = 0.7;
@@ -110,6 +112,7 @@ class FinanceProvider extends ChangeNotifier {
   List<FinanceEntry> _entries = [];
   List<RecurringExpense> _recurring = [];
   List<Debt> _debts = [];
+  List<InstallmentPayment> _installmentPayments = [];
   double _opening = 0;
   Month? _openingMonth;
 
@@ -126,6 +129,7 @@ class FinanceProvider extends ChangeNotifier {
     _entries = await _db.financeEntries();
     _recurring = await _db.recurringExpenses();
     _debts = await _db.debts();
+    _installmentPayments = await _db.installmentPayments();
     _opening = double.tryParse(await _db.getSetting(_openingKey) ?? '') ?? 0;
     final m = await _db.getSetting(_openingMonthKey);
     _openingMonth = m == null ? null : Month.parse(m);
@@ -160,21 +164,32 @@ class FinanceProvider extends ChangeNotifier {
     await load();
   }
 
-  Future<FinanceEntry> addEntry(FinanceEntry entry) async {
-    final id = await _db.addFinanceEntry(entry);
+  /// Mencatat [entry]. [proof] adalah gambar bukti yang sudah direduksi.
+  Future<FinanceEntry> addEntry(FinanceEntry entry, {Uint8List? proof}) async {
+    final name = proof == null ? entry.proof : await _proofs.save(proof);
+    final saved = entry.withProof(name);
+    final id = await _db.addFinanceEntry(saved);
     await load();
-    return FinanceEntry(id: id, kind: entry.kind, date: entry.date, amount: entry.amount, category: entry.category, note: entry.note, debtId: entry.debtId);
+    return saved.withProof(name, id: id);
   }
 
-  Future<void> updateEntry(FinanceEntry entry) async {
-    await _db.updateFinanceEntry(entry);
+  /// Menyimpan perubahan [entry]; bukti lamanya dipertahankan, diganti, atau
+  /// dihapus menurut [proof]. File lama baru dihapus setelah database
+  /// tersimpan.
+  Future<void> updateEntry(FinanceEntry entry, {ProofEdit proof = const ProofEdit.keep()}) async {
+    final old = _entries.where((e) => e.id == entry.id).firstOrNull?.proof;
+    final name = proof.isKeep ? old : (proof.bytes == null ? null : await _proofs.save(proof.bytes!));
+    await _db.updateFinanceEntry(entry.withProof(name));
+    if (old != name) await _proofs.delete(old);
     await load();
   }
 
   Future<void> deleteEntry(FinanceEntry entry) => deleteEntryById(entry.id);
 
   Future<void> deleteEntryById(int id) async {
+    final proof = _entries.where((e) => e.id == id).firstOrNull?.proof;
     await _db.deleteFinanceEntry(id);
+    await _proofs.delete(proof);
     await load();
   }
 
@@ -203,7 +218,7 @@ class FinanceProvider extends ChangeNotifier {
   Future<void> stopRecurring(RecurringExpense e) async {
     final now = currentMonth;
     if (!e.from.isBefore(now)) {
-      await _db.deleteRecurringExpense(e.id);
+      await _deleteRecurringWithProofs(e.id);
     } else {
       await _db.saveRecurringExpense(e.copyWith(until: now.plus(-1)));
     }
@@ -215,7 +230,7 @@ class FinanceProvider extends ChangeNotifier {
   Future<void> markInstallmentPaid(RecurringExpense e) async {
     final now = currentMonth;
     if (e.from.isAfter(now)) {
-      await _db.deleteRecurringExpense(e.id);
+      await _deleteRecurringWithProofs(e.id);
     } else {
       await _db.saveRecurringExpense(e.copyWith(until: now));
     }
@@ -223,7 +238,35 @@ class FinanceProvider extends ChangeNotifier {
   }
 
   Future<void> deleteRecurring(RecurringExpense e) async {
-    await _db.deleteRecurringExpense(e.id);
+    await _deleteRecurringWithProofs(e.id);
+    await load();
+  }
+
+  Future<void> _deleteRecurringWithProofs(int id) async {
+    final proofs = [for (final p in _installmentPayments) if (p.recurringId == id) p.proof];
+    await _db.deleteRecurringExpense(id);
+    for (final p in proofs) {
+      await _proofs.delete(p);
+    }
+  }
+
+  /// Nama file bukti bayar cicilan terikat [e] pada bulan [m]; null bila
+  /// belum ada.
+  String? installmentProof(RecurringExpense e, Month m) =>
+      _installmentPayments.where((p) => p.recurringId == e.id && p.month == m).firstOrNull?.proof;
+
+  /// Menyimpan, mengganti, atau menghapus bukti bayar cicilan terikat [e]
+  /// untuk bulan [m].
+  Future<void> setInstallmentProof(RecurringExpense e, Month m, ProofEdit proof) async {
+    if (proof.isKeep) return;
+    final old = installmentProof(e, m);
+    if (proof.bytes != null) {
+      final name = await _proofs.save(proof.bytes!);
+      await _db.saveInstallmentPayment(InstallmentPayment(recurringId: e.id, month: m, proof: name));
+    } else {
+      await _db.deleteInstallmentPayment(e.id, m);
+    }
+    await _proofs.delete(old);
     await load();
   }
 
@@ -240,15 +283,18 @@ class FinanceProvider extends ChangeNotifier {
   }
 
   /// Mencatat pembayaran utang sebagai pengeluaran tidak tetap.
-  Future<void> payDebt(Debt debt, double amount, {DateTime? date}) async {
-    await addEntry(FinanceEntry(
-      kind: FinanceEntryKind.expense,
-      date: date ?? today,
-      amount: amount,
-      category: debt.category,
-      note: debt.title,
-      debtId: debt.id,
-    ));
+  Future<void> payDebt(Debt debt, double amount, {DateTime? date, Uint8List? proof}) async {
+    await addEntry(
+      FinanceEntry(
+        kind: FinanceEntryKind.expense,
+        date: date ?? today,
+        amount: amount,
+        category: debt.category,
+        note: debt.title,
+        debtId: debt.id,
+      ),
+      proof: proof,
+    );
   }
 
   /// Mengisi saldo tabungan nyata saat ini. Dianggap sebagai saldo pada awal

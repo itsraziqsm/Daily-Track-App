@@ -92,8 +92,14 @@ class FinanceEntry {
   /// Utang (cicilan tidak terikat) yang dibayar oleh pengeluaran ini.
   final int? debtId;
 
-  FinanceEntry({this.id = 0, required this.kind, required DateTime date, required this.amount, this.category, this.note, this.debtId})
+  /// Nama file gambar bukti (lihat ProofStorage); null bila tanpa bukti.
+  final String? proof;
+
+  FinanceEntry({this.id = 0, required this.kind, required DateTime date, required this.amount, this.category, this.note, this.debtId, this.proof})
       : date = DateTime(date.year, date.month, date.day);
+
+  FinanceEntry withProof(String? proof, {int? id}) =>
+      FinanceEntry(id: id ?? this.id, kind: kind, date: date, amount: amount, category: category, note: note, debtId: debtId, proof: proof);
 
   static String _key(DateTime d) =>
       '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
@@ -106,6 +112,7 @@ class FinanceEntry {
         'category': category,
         'note': note,
         'debtId': debtId,
+        'proof': proof,
       };
 
   factory FinanceEntry.fromMap(Map<String, Object?> map) => FinanceEntry(
@@ -116,6 +123,7 @@ class FinanceEntry {
         category: map['category'] as String?,
         note: map['note'] as String?,
         debtId: map['debtId'] as int?,
+        proof: map['proof'] as String?,
       );
 }
 
@@ -203,6 +211,27 @@ class RecurringExpense {
         from: Month.parse(map['fromMonth'] as String),
         until: map['untilMonth'] == null ? null : Month.parse(map['untilMonth'] as String),
         installment: (map['installment'] as int? ?? 0) == 1,
+      );
+}
+
+/// Bukti bayar cicilan terikat ([RecurringExpense.installment]) untuk satu
+/// bulan. Cicilan terikat dihitung otomatis tanpa transaksi, jadi buktinya
+/// dicatat per bulan di sini.
+class InstallmentPayment {
+  final int recurringId;
+  final Month month;
+
+  /// Nama file gambar bukti (lihat ProofStorage).
+  final String proof;
+
+  const InstallmentPayment({required this.recurringId, required this.month, required this.proof});
+
+  Map<String, Object?> toMap() => {'recurringId': recurringId, 'month': month.key, 'proof': proof};
+
+  factory InstallmentPayment.fromMap(Map<String, Object?> map) => InstallmentPayment(
+        recurringId: map['recurringId'] as int,
+        month: Month.parse(map['month'] as String),
+        proof: map['proof'] as String,
       );
 }
 

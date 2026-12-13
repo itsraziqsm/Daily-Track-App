@@ -36,6 +36,8 @@ import 'package:grou/screens/agenda_tab.dart';
 import 'package:grou/screens/auth_settings_screen.dart';
 import 'package:grou/screens/settings_screen.dart';
 import 'package:grou/services/app_lock.dart';
+import 'package:grou/services/proof_storage.dart';
+import 'package:image/image.dart' as img;
 import 'package:grou/screens/shell_screen.dart';
 import 'package:grou/screens/stats_screen.dart';
 import 'package:grou/screens/target_detail_screen.dart';
@@ -411,6 +413,32 @@ void main() {
       final financeList = find.descendant(of: find.byType(FinanceTab), matching: find.byType(Scrollable)).first;
       await tester.scrollUntilVisible(find.text('Freelance desain'), 300, scrollable: financeList);
       await shot('4a_keuangan_transaksi');
+
+      // Catat pengeluaran dengan bukti: gambar dari "galeri" palsu.
+      ProofStorage.instance
+        ..reduceInIsolate = false
+        ..picker = (_) async {
+          final receipt = img.Image(width: 300, height: 420, numChannels: 3);
+          img.fill(receipt, color: img.ColorRgb8(245, 240, 228));
+          img.fillRect(receipt, x1: 30, y1: 40, x2: 270, y2: 60, color: img.ColorRgb8(60, 60, 60));
+          img.fillRect(receipt, x1: 30, y1: 100, x2: 200, y2: 112, color: img.ColorRgb8(120, 120, 120));
+          img.fillRect(receipt, x1: 30, y1: 130, x2: 230, y2: 142, color: img.ColorRgb8(120, 120, 120));
+          return img.encodePng(receipt);
+        };
+      showFinanceEntrySheet(navigatorKey.currentContext!, kind: FinanceEntryKind.expense, date: DateTime(2026, 9, 15));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Sertakan bukti'));
+      await tester.tap(find.text('Sertakan bukti'));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Galeri'));
+      await tester.tap(find.text('Galeri'));
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.bySemanticsLabel('Lihat bukti'));
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
+      await shot('4b_sheet_pengeluaran_bukti');
+      navigatorKey.currentState!.pop();
+      await tester.pumpAndSettle();
 
       // Tab Keuangan hanya berisi riwayat transaksi; pengeluaran tetap dan
       // cicilan dibuka dengan mengetuk kartu dompet.

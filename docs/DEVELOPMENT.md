@@ -37,6 +37,8 @@ lib/
   providers/sound_provider.dart  # nada dering & pustakanya
   screens/sound_screens.dart     # sheet Nada dering, Pustaka nada dering
   services/app_lock.dart         # kunci aplikasi: cakupan, kode (hash), biometrik, sesi
+  services/proof_storage.dart    # gambar bukti: ambil (image_picker), reduksi, simpan/hapus
+  widgets/proof_field.dart       # saklar "Sertakan bukti", pratinjau, penampil layar penuh
   utils/app_time.dart            # zona waktu aktif (WIB/WITA/WIT) & helper waktu
 assets/branding/                 # logo GroU + turunannya untuk ikon & splash
 packages/grou_sound/           # plugin lokal Android: pemilih nada, impor ke MediaStore, pratinjau
@@ -80,8 +82,8 @@ berlaku.
 |---|---|
 | M2 Rantai pasok | Dependensi dipin di `pubspec.yaml`/`pubspec.lock`; font dan ikon dibundel lokal, tidak diambil dari CDN. |
 | M3 Autentikasi | Kunci aplikasi: kode 6 digit atau pola, biometrik opsional (`biometricOnly`). 5 kali salah → dikunci sementara, makin lama tiap salah berikutnya. Pencocokan berjalan satu per satu, jadi percobaan bersamaan tidak bisa melewati batas. |
-| M4 Validasi masukan | Query database memakai parameter (`whereArgs`); nama tabel/kolom di migrasi hanya konstanta. Impor nada dering hanya menerima `audio/*`, maks. 20 MB (dicek juga saat menyalin), nama berkas dibersihkan dari pemisah folder dan karakter kendali. Kanal `delete` hanya menerima URI MediaStore. |
-| M6 Privasi | Notifikasi memakai `NotificationVisibility.private`: isi (nama kegiatan, nominal pengeluaran) disembunyikan di layar kunci yang aman. |
+| M4 Validasi masukan | Query database memakai parameter (`whereArgs`); nama tabel/kolom di migrasi hanya konstanta. Gambar bukti maks. 40 MB sebelum didekode; nama file bukti dibuat aplikasi dan dicek polanya, jadi tidak bisa menunjuk ke luar foldernya. Impor nada dering hanya menerima `audio/*`, maks. 20 MB (dicek juga saat menyalin), nama berkas dibersihkan dari pemisah folder dan karakter kendali. Kanal `delete` hanya menerima URI MediaStore. |
+| M6 Privasi | Notifikasi memakai `NotificationVisibility.private`: isi (nama kegiatan, nominal pengeluaran) disembunyikan di layar kunci yang aman. Gambar bukti disimpan ulang tanpa EXIF (lokasi GPS, merek HP, waktu foto) dan hanya di folder privat aplikasi, tidak di galeri. |
 | M8 Konfigurasi | Lihat `ANDROID_SETUP.md` bagian 4b: `allowBackup=false`, aturan ekstraksi data, tanpa cleartext, `FLAG_SECURE` opsional. |
 | M9 Penyimpanan data | Kode kunci disimpan sebagai PBKDF2-HMAC-SHA256 bergaram acak 16 byte, 120.000 putaran, dibandingkan dengan waktu konstan. Hash lama (SHA-256 satu putaran) otomatis diganti saat kode benar dimasukkan. |
 | M10 Kriptografi | `Random.secure()` untuk garam; PBKDF2 diuji terhadap vektor RFC 7914. |

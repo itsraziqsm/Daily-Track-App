@@ -43,7 +43,7 @@ class DatabaseHelper {
     final path = pathOverride ?? join(await getDatabasesPath(), 'jadwal_harian.db');
     return openDatabase(
       path,
-      version: 9,
+      version: 10,
       onCreate: (db, version) async {
         await db.execute(_createLogs);
         await db.execute(_createSettings);
@@ -99,6 +99,11 @@ class DatabaseHelper {
           if ((await db.rawQuery('PRAGMA table_info(recurring_expenses)')).isNotEmpty) {
             await db.update('recurring_expenses', {'installment': 1}, where: "category = 'Cicilan & utang' AND untilMonth IS NULL");
           }
+        }
+        // v10: gambar bukti transaksi dan bukti bayar cicilan terikat.
+        if (oldVersion >= 6 && oldVersion < 10) {
+          await _addColumnIfMissing(db, 'finance_entries', 'proof', 'TEXT');
+          await db.execute(_createInstallmentPayments);
         }
       },
     );
@@ -219,7 +224,8 @@ class DatabaseHelper {
         amount REAL NOT NULL,
         category TEXT,
         note TEXT,
-        debtId INTEGER
+        debtId INTEGER,
+        proof TEXT
       )
     ''');
     await db.execute('''
@@ -234,7 +240,17 @@ class DatabaseHelper {
       )
     ''');
     await db.execute(_createDebts);
+    await db.execute(_createInstallmentPayments);
   }
+
+  static const _createInstallmentPayments = '''
+    CREATE TABLE IF NOT EXISTS installment_payments (
+      recurringId INTEGER NOT NULL,
+      month TEXT NOT NULL,
+      proof TEXT NOT NULL,
+      PRIMARY KEY (recurringId, month)
+    )
+  ''';
 
   static const _createDebts = '''
     CREATE TABLE IF NOT EXISTS debts (
@@ -560,7 +576,26 @@ class DatabaseHelper {
 
   Future<void> deleteRecurringExpense(int id) async {
     final db = await database;
-    await db.delete('recurring_expenses', where: 'id = ?', whereArgs: [id]);
+    await db.transaction((txn) async {
+      await txn.delete('installment_payments', where: 'recurringId = ?', whereArgs: [id]);
+      await txn.delete('recurring_expenses', where: 'id = ?', whereArgs: [id]);
+    });
+  }
+
+  Future<List<InstallmentPayment>> installmentPayments() async {
+    final db = await database;
+    final rows = await db.query('installment_payments', orderBy: 'month');
+    return rows.map(InstallmentPayment.fromMap).toList();
+  }
+
+  Future<void> saveInstallmentPayment(InstallmentPayment payment) async {
+    final db = await database;
+    await db.insert('installment_payments', payment.toMap(), conflictAlgorithm: ConflictAlgorithm.replace);
+  }
+
+  Future<void> deleteInstallmentPayment(int recurringId, Month month) async {
+    final db = await database;
+    await db.delete('installment_payments', where: 'recurringId = ? AND month = ?', whereArgs: [recurringId, month.key]);
   }
 
   Future<List<Debt>> debts() async {

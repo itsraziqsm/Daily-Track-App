@@ -54,6 +54,17 @@ Tampilan mengikuti desain "Daily Track" (handoff dari claude.ai/design); isi tem
       dicatat sebagai pengeluaran tidak tetap bulan itu; lunas otomatis saat terbayar penuh.
     - Pengeluaran tetap lama berkategori "Cicilan & utang" yang masih berjalan otomatis pindah ke
       tab Cicilan (database v9), tanpa tenor.
+  - **Sertakan bukti** (saklar, mati secara bawaan) di modal **Catat pengeluaran**, **Bayar**
+    utang, dan sunting cicilan terikat (bukti bayar bulan ini). Gambar diambil dari **kamera**
+    (aplikasi kamera bawaan HP) atau **galeri**; semua format yang bisa dibuka HP diterima (JPEG,
+    PNG, WebP, GIF, BMP, HEIC). Sebelum disimpan, gambar selalu direduksi: diputar sesuai
+    orientasi kamera, sisi terpanjang maks. 1600 px, transparansi diratakan putih, disimpan ulang
+    sebagai JPEG kualitas 70 (±150–400 KB), dan **metadata EXIF dibuang** (termasuk lokasi GPS).
+    File disimpan di folder privat aplikasi; database hanya menyimpan namanya (v10: kolom
+    `finance_entries.proof` dan tabel `installment_payments` per cicilan per bulan). Transaksi
+    berbukti diberi ikon klip di riwayat (diketuk → layar penuh, bisa dicubit); bukti bisa
+    diganti, dihapus, atau dimatikan saat menyunting. Menghapus transaksi atau cicilan ikut
+    menghapus file buktinya.
   - Halaman utamanya ringkas: **dompet** (proyeksi sisa bulan berjalan, atau sisa bulan yang sudah
     lewat: pendapatan − pengeluaran tetap / tidak tetap), tombol pengeluaran & pemasukan,
     pengeluaran tetap, dan transaksi. Bulan sebelumnya bisa dibuka lewat tombol bulan.

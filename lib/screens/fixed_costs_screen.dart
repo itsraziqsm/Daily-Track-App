@@ -9,6 +9,7 @@ import '../theme/app_theme.dart';
 import '../utils/number_format.dart';
 import '../widgets/finance_rows.dart';
 import '../widgets/finance_sheets.dart';
+import '../widgets/proof_field.dart';
 import '../widgets/section_parts.dart';
 import '../widgets/segmented_switch.dart';
 
@@ -120,6 +121,7 @@ class _FixedCostsScreenState extends State<FixedCostsScreen> {
                         _InstallmentCard.bound(
                           expense: r,
                           month: month,
+                          proof: finance.installmentProof(r, month),
                           onTap: isCurrent ? () => showInstallmentSheet(context, installment: r) : null,
                         ),
                       for (final d in debts)
@@ -190,6 +192,9 @@ class _InstallmentCard extends StatelessWidget {
   final String? trailingDetail;
   final bool done;
   final bool payable;
+
+  /// Bukti bayar bulan ini (cicilan terikat).
+  final String? proof;
   final VoidCallback? onTap;
 
   const _InstallmentCard({
@@ -201,10 +206,11 @@ class _InstallmentCard extends StatelessWidget {
     this.trailingDetail,
     this.done = false,
     this.payable = false,
+    this.proof,
     this.onTap,
   });
 
-  factory _InstallmentCard.bound({required RecurringExpense expense, required Month month, VoidCallback? onTap}) {
+  factory _InstallmentCard.bound({required RecurringExpense expense, required Month month, String? proof, VoidCallback? onTap}) {
     final tenor = expense.tenor;
     final paid = expense.paidMonthsBy(month);
     final last = expense.until;
@@ -217,6 +223,7 @@ class _InstallmentCard extends StatelessWidget {
         progress: null,
         detail: 'Bulan ke-$paid · tanpa tenor',
         trailingDetail: onTap == null ? null : 'Isi tenor',
+        proof: proof,
         onTap: onTap,
       );
     }
@@ -230,6 +237,7 @@ class _InstallmentCard extends StatelessWidget {
       detail: done ? '$paid/$tenor bulan · lunas bulan ini' : '$paid/$tenor bulan · sisa ${formatRupiahShort(remaining)}',
       trailingDetail: done ? null : 'sampai $lastLabel',
       done: done,
+      proof: proof,
       onTap: onTap,
     );
   }
@@ -274,7 +282,7 @@ class _InstallmentCard extends StatelessWidget {
                 Expanded(
                   child: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: c.ink)),
                 ),
-                const SizedBox(width: 8),
+                if (proof != null) ProofBadge(name: proof!) else const SizedBox(width: 8),
                 Text.rich(
                   TextSpan(
                     text: amount,
