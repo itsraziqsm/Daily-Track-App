@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:grou/theme/app_theme.dart';
 import 'package:grou/widgets/liquid_nav_bar.dart';
@@ -66,6 +67,11 @@ double _pillWidth(WidgetTester tester) {
 }
 
 void main() {
+  setUpAll(() async {
+    final loader = FontLoader('packages/lucide_icons_flutter/Lucide')..addFont(rootBundle.load('packages/lucide_icons_flutter/assets/lucide.ttf'));
+    await loader.load();
+  });
+
   Future<void> pump(WidgetTester tester) async {
     tester.view.physicalSize = const Size(1080, 2340);
     tester.view.devicePixelRatio = 3;
