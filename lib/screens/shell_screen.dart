@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
 
@@ -66,7 +67,10 @@ class _ShellScreenState extends State<ShellScreen> {
   @override
   Widget build(BuildContext context) {
     final c = AppColors.of(context);
-    return Scaffold(
+    // Bingkai sewarna navbar mengelilingi seluruh layar; isi aplikasi (app
+    // bar + halaman) berada di panel bersudut bulat di dalamnya.
+    final frameDark = ThemeData.estimateBrightnessForColor(c.ink) == Brightness.dark;
+    final content = Scaffold(
       backgroundColor: c.bg,
       appBar: AppBar(
         toolbarHeight: 48,
@@ -129,17 +133,38 @@ class _ShellScreenState extends State<ShellScreen> {
           _KeepAlive(child: LockedArea(area: LockArea.finance, child: FinanceTab())),
         ],
       ),
-      bottomNavigationBar: _BottomNav(
-        controller: _pageController,
-        tab: _tab,
-        items: _tabIcons,
-        onTap: _goToTab,
+    );
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      // Ikon status bar dan navigasi sistem menyesuaikan warna bingkai.
+      value: (frameDark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark).copyWith(
+        statusBarColor: Colors.transparent,
+        systemNavigationBarColor: c.ink,
+        systemNavigationBarIconBrightness: frameDark ? Brightness.light : Brightness.dark,
+      ),
+      child: Scaffold(
+        backgroundColor: c.ink,
+        body: SafeArea(
+          bottom: false,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(_framePad, 4, _framePad, 0),
+            child: ClipRRect(borderRadius: BorderRadius.circular(28), child: content),
+          ),
+        ),
+        bottomNavigationBar: _BottomNav(
+          controller: _pageController,
+          tab: _tab,
+          items: _tabIcons,
+          onTap: _goToTab,
+        ),
       ),
     );
   }
 }
 
-/// Bar navigasi bawah: pil mengambang berwarna tinta tema, hanya ikon. Tab aktif ditandai pil terang yang ikut bergeser mengikuti
+/// Tebal bingkai di kiri dan kanan layar.
+const _framePad = 10.0;
+
+/// Bar navigasi bawah di bingkai berwarna tinta tema, hanya ikon. Tab aktif ditandai pil terang yang ikut bergeser mengikuti
 /// geseran halaman.
 class _BottomNav extends StatelessWidget {
   final PageController controller;
@@ -157,14 +182,9 @@ class _BottomNav extends StatelessWidget {
     final c = AppColors.of(context);
     final bottom = MediaQuery.of(context).viewPadding.bottom;
     final idle = c.bg.withValues(alpha: 0.62);
-    // Mengambang: berjarak dari tepi kiri, kanan, dan bawah layar.
-    return Container(
-      margin: EdgeInsets.fromLTRB(16, 6, 16, 12 + bottom),
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
-      decoration: BoxDecoration(
-        color: c.ink,
-        borderRadius: BorderRadius.circular(31),
-      ),
+    // Duduk di bingkai di bawah panel isi, tanpa latar sendiri.
+    return Padding(
+      padding: EdgeInsets.fromLTRB(_framePad, 8, _framePad, 8 + bottom),
       child: SizedBox(
         height: _pillHeight,
         child: LayoutBuilder(
