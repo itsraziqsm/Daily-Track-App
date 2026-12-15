@@ -13,6 +13,7 @@ import 'services/app_lock.dart';
 import 'services/notification_service.dart';
 import 'theme/app_theme.dart';
 import 'theme/app_themes.dart';
+import 'widgets/app_frame.dart';
 import 'widgets/launch_splash.dart';
 import 'widgets/lock_screen.dart';
 
@@ -74,6 +75,7 @@ class GroUApp extends StatelessWidget {
           // Di atas Navigator, supaya layar kunci juga menutup halaman yang
           // sedang dibuka.
           builder: (context, child) => AppLockOverlay(child: child!),
+          navigatorObservers: [FrameRouteObserver.instance],
           home: home,
         ),
         child: const LaunchSplash(child: ShellScreen()),

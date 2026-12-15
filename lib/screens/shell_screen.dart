@@ -10,6 +10,7 @@ import '../providers/sound_provider.dart';
 import '../providers/target_provider.dart';
 import '../services/app_lock.dart';
 import '../theme/app_theme.dart';
+import '../widgets/app_frame.dart';
 import '../widgets/lock_screen.dart';
 import 'agenda_tab.dart';
 import 'finance_tab.dart';
@@ -146,8 +147,8 @@ class _ShellScreenState extends State<ShellScreen> {
         body: SafeArea(
           bottom: false,
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(_framePad, 4, _framePad, 0),
-            child: ClipRRect(borderRadius: BorderRadius.circular(28), child: content),
+            padding: const EdgeInsets.fromLTRB(framePad, frameTopGap, framePad, 0),
+            child: ClipRRect(borderRadius: BorderRadius.circular(frameRadius), child: content),
           ),
         ),
         bottomNavigationBar: _BottomNav(
@@ -160,9 +161,6 @@ class _ShellScreenState extends State<ShellScreen> {
     );
   }
 }
-
-/// Tebal bingkai di kiri dan kanan layar.
-const _framePad = 6.0;
 
 /// Bar navigasi bawah di bingkai berwarna tinta tema, hanya ikon. Tab aktif ditandai pil terang yang ikut bergeser mengikuti
 /// geseran halaman.
@@ -184,7 +182,7 @@ class _BottomNav extends StatelessWidget {
     final idle = c.bg.withValues(alpha: 0.62);
     // Duduk di bingkai di bawah panel isi, tanpa latar sendiri.
     return Padding(
-      padding: EdgeInsets.fromLTRB(_framePad, 8, _framePad, 8 + bottom),
+      padding: EdgeInsets.fromLTRB(framePad, (frameNavHeight - _pillHeight) / 2, framePad, (frameNavHeight - _pillHeight) / 2 + bottom),
       child: SizedBox(
         height: _pillHeight,
         child: LayoutBuilder(

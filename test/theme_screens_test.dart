@@ -37,6 +37,7 @@ import 'package:grou/screens/auth_settings_screen.dart';
 import 'package:grou/screens/settings_screen.dart';
 import 'package:grou/services/app_lock.dart';
 import 'package:grou/services/proof_storage.dart';
+import 'package:grou/widgets/app_frame.dart';
 import 'package:image/image.dart' as img;
 import 'package:grou/screens/shell_screen.dart';
 import 'package:grou/screens/stats_screen.dart';
@@ -281,6 +282,7 @@ void main() {
           ],
           child: MaterialApp(
             navigatorKey: navigatorKey,
+            navigatorObservers: [FrameRouteObserver.instance],
             debugShowCheckedModeBanner: false,
             theme: buildAppTheme(mode.colors),
             home: const ShellScreen(),
@@ -538,6 +540,16 @@ void main() {
 
       // Pengaturan dibuka dari tombol profil di app bar.
       await tester.tap(find.byTooltip('Pengaturan'));
+      // Panel isi mengembang memenuhi layar: tangkap di tengah jalan.
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 120));
+      if (_screenshots) {
+        await expectLater(find.byType(MaterialApp), matchesGoldenFile('screenshots/${mode.id}_4d_pengaturan_mengembang_a.png'));
+      }
+      await tester.pump(const Duration(milliseconds: 100));
+      if (_screenshots) {
+        await expectLater(find.byType(MaterialApp), matchesGoldenFile('screenshots/${mode.id}_4d_pengaturan_mengembang_b.png'));
+      }
       await shot('4d_pengaturan');
       expect(find.byType(SettingsScreen), findsOneWidget);
 

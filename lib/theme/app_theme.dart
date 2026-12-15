@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../widgets/app_frame.dart';
+
 /// Tiga famili huruf, semuanya dibundel lokal di `assets/fonts/`.
 class AppFonts {
   /// Judul layar dan angka display.
@@ -569,6 +571,17 @@ ThemeData buildAppTheme(AppColors colors) {
   final base = isDark ? ThemeData.dark(useMaterial3: true) : ThemeData.light(useMaterial3: true);
   return ThemeData(
     useMaterial3: true,
+    // Subpage mengembang dari panel isi halaman utama (lihat app_frame.dart).
+    pageTransitionsTheme: const PageTransitionsTheme(
+      builders: {
+        TargetPlatform.android: FramePageTransitionsBuilder(),
+        TargetPlatform.iOS: FramePageTransitionsBuilder(),
+        TargetPlatform.linux: FramePageTransitionsBuilder(),
+        TargetPlatform.macOS: FramePageTransitionsBuilder(),
+        TargetPlatform.windows: FramePageTransitionsBuilder(),
+        TargetPlatform.fuchsia: FramePageTransitionsBuilder(),
+      },
+    ),
     brightness: colors.brightness,
     fontFamily: AppFonts.body,
     scaffoldBackgroundColor: colors.bg,
