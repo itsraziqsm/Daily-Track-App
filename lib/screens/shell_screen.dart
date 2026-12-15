@@ -162,7 +162,7 @@ class _ShellScreenState extends State<ShellScreen> {
 }
 
 /// Tebal bingkai di kiri dan kanan layar.
-const _framePad = 10.0;
+const _framePad = 6.0;
 
 /// Bar navigasi bawah di bingkai berwarna tinta tema, hanya ikon. Tab aktif ditandai pil terang yang ikut bergeser mengikuti
 /// geseran halaman.

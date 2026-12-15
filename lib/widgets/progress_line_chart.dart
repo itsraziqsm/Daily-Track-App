@@ -276,6 +276,20 @@ class _Geometry {
   late final MonotoneCurve? curve =
       knots.length > 1 ? MonotoneCurve([for (final k in knots) k.dx], [for (final k in knots) k.dy]) : null;
 
+  /// Kurva mulus lewat semua titik yang digambar (rata-rata mingguan lalu
+  /// input minggu ini), untuk tinggi batang. Titik dengan x sama digabung.
+  late final MonotoneCurve? fullCurve = () {
+    final pts = <Offset>[];
+    for (final o in [...knots, ...detail]) {
+      if (pts.isNotEmpty && (o.dx - pts.last.dx).abs() < 0.5) {
+        pts[pts.length - 1] = o;
+      } else {
+        pts.add(o);
+      }
+    }
+    return pts.length > 1 ? MonotoneCurve([for (final o in pts) o.dx], [for (final o in pts) o.dy]) : null;
+  }();
+
   _Geometry(this.series, this.l);
 
   Offset _at(ChartPoint p) => Offset(l.x(p.date), l.y(p.value));
@@ -330,6 +344,20 @@ class _ChartPainter extends CustomPainter {
         textScaler: textScaler,
       )..layout();
 
+  static const _barWidth = 2.2;
+  static const _barPitch = 5.0;
+
+  /// Warna nilai [v]: jauh dari target → warna peringatan, setengah jalan →
+  /// kuning, tercapai (atau lewat) → warna sukses tema. Arah target (naik
+  /// atau turun) diambil dari nilai awal.
+  Color _tone(double v) {
+    final c = colors;
+    final startValue = series.all.first.value;
+    final span = target - startValue;
+    final p = span == 0 ? 1.0 : ((v - startValue) / span).clamp(0.0, 1.0);
+    return p < 0.5 ? Color.lerp(c.warning, c.yellow, p * 2)! : Color.lerp(c.yellow, c.success, (p - 0.5) * 2)!;
+  }
+
   String _label(double v) => unit == null ? formatNumber(v) : '${formatNumber(v)} $unit';
 
   @override
@@ -350,19 +378,6 @@ class _ChartPainter extends CustomPainter {
       t.paint(canvas, Offset(_ChartLayout.left - 8 - t.width, y - t.height / 2));
     }
 
-    // Garis target dengan labelnya, dalam tinta teks.
-    final ty = l.y(target);
-    canvas.drawLine(
-      Offset(_ChartLayout.left, ty),
-      Offset(size.width - _ChartLayout.right, ty),
-      Paint()
-        ..color = c.yellow
-        ..strokeWidth = 1.5,
-    );
-    final targetText = _text('Target ${_label(target)}', 10, c.inkMuted, weight: FontWeight.w700);
-    final aboveTarget = ty - targetText.height - 3 > _ChartLayout.top;
-    targetText.paint(canvas, Offset(_ChartLayout.left + 4, aboveTarget ? ty - targetText.height - 3 : ty + 3));
-
     // Label sumbu waktu: hanya tanggal pertama dan terakhir.
     final fmt = DateFormat('d MMM', 'id_ID');
     final firstLabel = _text(fmt.format(points.first.date), 10, c.inkMuted2);
@@ -375,54 +390,54 @@ class _ChartPainter extends CustomPainter {
     final g = _Geometry(series, l);
     final detail = g.detail;
     final knots = g.knots;
-    final curve = g.curve;
 
-    final line = Path();
     final start = knots.isNotEmpty ? knots.first : detail.first;
-    line.moveTo(start.dx, start.dy);
-    if (curve != null) {
-      for (var i = 0; i < knots.length - 1; i++) {
-        final a = knots[i], b = knots[i + 1];
-        final h = b.dx - a.dx;
-        line.cubicTo(
-          a.dx + h / 3,
-          a.dy + curve.tangents[i] * h / 3,
-          b.dx - h / 3,
-          b.dy - curve.tangents[i + 1] * h / 3,
-          b.dx,
-          b.dy,
+    final end = detail.isNotEmpty ? detail.last : knots.last;
+
+    // Batang-batang tipis dari dasar sampai kurva, warnanya mengikuti
+    // seberapa dekat nilai di titik itu ke target, memudar ke bawah.
+    final full = g.fullCurve;
+    if (full != null) {
+      final baseline = l.y(l.min);
+      final count = math.max(2, ((end.dx - start.dx) / _barPitch).floor() + 1);
+      final pitch = (end.dx - start.dx) / (count - 1);
+      for (var i = 0; i < count; i++) {
+        final x = start.dx + pitch * i;
+        final y = math.min(full.at(x), baseline - _barWidth);
+        final tone = _tone(l.value(y));
+        canvas.drawLine(
+          Offset(x, y),
+          Offset(x, baseline),
+          Paint()
+            ..strokeWidth = _barWidth
+            ..strokeCap = StrokeCap.round
+            ..shader = LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [tone, tone.withValues(alpha: 0.22)],
+            ).createShader(Rect.fromLTRB(x - 1, y, x + 1, baseline)),
         );
       }
     }
-    for (final o in detail.skip(1)) {
-      line.lineTo(o.dx, o.dy);
-    }
-    final end = detail.isNotEmpty ? detail.last : knots.last;
 
-    // Area tipis di bawah garis, lalu garisnya.
-    if (points.length > 1) {
-      final baseline = l.y(l.min);
-      final area = Path.from(line)
-        ..lineTo(end.dx, baseline)
-        ..lineTo(start.dx, baseline)
-        ..close();
-      canvas.drawPath(area, Paint()..color = c.orange.withValues(alpha: 0.1));
-      canvas.drawPath(
-        line,
-        Paint()
-          ..color = c.orange
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 2
-          ..strokeJoin = StrokeJoin.round
-          ..strokeCap = StrokeCap.round,
-      );
-    }
+    // Garis target dengan labelnya, di atas batang supaya tetap terbaca.
+    final ty = l.y(target);
+    canvas.drawLine(
+      Offset(_ChartLayout.left, ty),
+      Offset(size.width - _ChartLayout.right, ty),
+      Paint()
+        ..color = c.ink.withValues(alpha: 0.55)
+        ..strokeWidth = 1.2,
+    );
+    final targetText = _text('Target ${_label(target)}', 10, c.inkMuted, weight: FontWeight.w700);
+    final aboveTarget = ty - targetText.height - 3 > _ChartLayout.top;
+    targetText.paint(canvas, Offset(_ChartLayout.left + 4, aboveTarget ? ty - targetText.height - 3 : ty + 3));
 
     // Titik hanya untuk input minggu ini (atau semua input bila belum
     // diratakan): r 4 dengan cincin 2px warna permukaan.
     for (final o in detail) {
       canvas.drawCircle(o, 6, Paint()..color = c.card);
-      canvas.drawCircle(o, 4, Paint()..color = c.orange);
+      canvas.drawCircle(o, 4, Paint()..color = _tone(l.value(o.dy)));
     }
 
     // Label selektif: hanya nilai terakhir, kecuali sedang membaca nilai.
@@ -449,7 +464,7 @@ class _ChartPainter extends CustomPainter {
         ..strokeWidth = 1,
     );
     canvas.drawCircle(o, 7, Paint()..color = c.card);
-    canvas.drawCircle(o, 5, Paint()..color = c.orange);
+    canvas.drawCircle(o, 5, Paint()..color = _tone(reading.value));
 
     final valueText = _text(value, 12, c.ink, weight: FontWeight.w800);
     final dateText = _text(DateFormat('d MMM yyyy', 'id_ID').format(date), 10, c.inkMuted);
