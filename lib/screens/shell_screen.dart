@@ -129,40 +129,93 @@ class _ShellScreenState extends State<ShellScreen> {
           _KeepAlive(child: LockedArea(area: LockArea.finance, child: FinanceTab())),
         ],
       ),
-      bottomNavigationBar: Container(
-        height: 64,
-        decoration: BoxDecoration(
-          color: c.card,
-          border: Border(top: BorderSide(color: c.line)),
-        ),
-        child: SafeArea(
-          top: false,
-          child: Row(
-            children: [
-              for (var i = 0; i < _tabIcons.length; i++)
-                Expanded(
-                  child: Tooltip(
-                    message: _tabIcons[i].tooltip,
-                    child: GestureDetector(
-                      onTap: () => _goToTab(i),
-                      behavior: HitTestBehavior.opaque,
-                      child: Center(
-                        child: AnimatedScale(
-                          duration: const Duration(milliseconds: 200),
-                          curve: Curves.easeOutBack,
-                          scale: _tab == i ? 1.08 : 1,
-                          child: Icon(
-                            _tabIcons[i].icon,
-                            size: 24,
-                            color: _tab == i ? c.tabActive : c.navIdle,
-                          ),
-                        ),
+      bottomNavigationBar: _BottomNav(
+        controller: _pageController,
+        tab: _tab,
+        items: _tabIcons,
+        onTap: _goToTab,
+      ),
+    );
+  }
+}
+
+/// Bar navigasi bawah: pita berwarna tinta tema dengan sudut atas membulat,
+/// hanya ikon. Tab aktif ditandai pil terang yang ikut bergeser mengikuti
+/// geseran halaman.
+class _BottomNav extends StatelessWidget {
+  final PageController controller;
+  final int tab;
+  final List<({IconData icon, String tooltip})> items;
+  final ValueChanged<int> onTap;
+
+  const _BottomNav({required this.controller, required this.tab, required this.items, required this.onTap});
+
+  static const _pillWidth = 64.0;
+  static const _pillHeight = 44.0;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = AppColors.of(context);
+    final bottom = MediaQuery.of(context).viewPadding.bottom;
+    final idle = c.bg.withValues(alpha: 0.62);
+    return Container(
+      padding: EdgeInsets.fromLTRB(14, 10, 14, 10 + bottom),
+      decoration: BoxDecoration(
+        color: c.ink,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+      ),
+      child: SizedBox(
+        height: _pillHeight,
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final slot = constraints.maxWidth / items.length;
+            return AnimatedBuilder(
+              animation: controller,
+              builder: (context, _) {
+                // Posisi halaman yang kontinu, supaya pil ikut bergerak saat
+                // halaman digeser dengan jari.
+                final page = controller.hasClients && controller.position.hasContentDimensions ? controller.page ?? tab.toDouble() : tab.toDouble();
+                return Stack(
+                  children: [
+                    Positioned(
+                      left: slot * page + (slot - _pillWidth) / 2,
+                      top: 0,
+                      width: _pillWidth,
+                      height: _pillHeight,
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(color: c.card, borderRadius: BorderRadius.circular(99)),
                       ),
                     ),
-                  ),
-                ),
-            ],
-          ),
+                    Row(
+                      children: [
+                        for (var i = 0; i < items.length; i++)
+                          Expanded(
+                            child: Tooltip(
+                              message: items[i].tooltip,
+                              child: Semantics(
+                                selected: tab == i,
+                                button: true,
+                                child: GestureDetector(
+                                  onTap: () => onTap(i),
+                                  behavior: HitTestBehavior.opaque,
+                                  child: Center(
+                                    child: Icon(
+                                      items[i].icon,
+                                      size: 22,
+                                      color: Color.lerp(c.tabActive, idle, (page - i).abs().clamp(0.0, 1.0)),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ],
+                );
+              },
+            );
+          },
         ),
       ),
     );
