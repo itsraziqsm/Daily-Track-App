@@ -11,6 +11,7 @@ import '../providers/target_provider.dart';
 import '../services/app_lock.dart';
 import '../theme/app_theme.dart';
 import '../widgets/app_frame.dart';
+import '../widgets/liquid_nav_bar.dart';
 import '../widgets/lock_screen.dart';
 import 'agenda_tab.dart';
 import 'finance_tab.dart';
@@ -29,9 +30,10 @@ class ShellScreen extends StatefulWidget {
 
 class _ShellScreenState extends State<ShellScreen> {
   final _pageController = PageController();
+  final _dragging = ValueNotifier(false);
   int _tab = 0;
 
-  static const _tabIcons = [
+  static const List<LiquidNavItem> _tabIcons = [
     (icon: LucideIcons.listTodo, tooltip: 'Hari Ini'),
     (icon: LucideIcons.calendarDays, tooltip: 'Agenda'),
     (icon: LucideIcons.target, tooltip: 'Target'),
@@ -53,6 +55,7 @@ class _ShellScreenState extends State<ShellScreen> {
   @override
   void dispose() {
     _pageController.dispose();
+    _dragging.dispose();
     super.dispose();
   }
 
@@ -124,15 +127,25 @@ class _ShellScreenState extends State<ShellScreen> {
           ),
         ],
       ),
-      body: PageView(
-        controller: _pageController,
-        onPageChanged: (index) => setState(() => _tab = index),
-        children: const [
-          _KeepAlive(child: HomeTab()),
-          _KeepAlive(child: LockedArea(area: LockArea.agenda, child: AgendaTab())),
-          _KeepAlive(child: LockedArea(area: LockArea.target, child: TargetTab())),
-          _KeepAlive(child: LockedArea(area: LockArea.finance, child: FinanceTab())),
-        ],
+      body: NotificationListener<ScrollNotification>(
+        // Hanya geseran halaman oleh jari (bukan animasi ketukan tab, bukan
+        // daftar di dalam halaman) yang membuat pil mengikuti posisi halaman.
+        onNotification: (n) {
+          if (n.depth != 0 || n.metrics.axis != Axis.horizontal) return false;
+          if (n is ScrollStartNotification && n.dragDetails != null) _dragging.value = true;
+          if (n is ScrollEndNotification) _dragging.value = false;
+          return false;
+        },
+        child: PageView(
+          controller: _pageController,
+          onPageChanged: (index) => setState(() => _tab = index),
+          children: const [
+            _KeepAlive(child: HomeTab()),
+            _KeepAlive(child: LockedArea(area: LockArea.agenda, child: AgendaTab())),
+            _KeepAlive(child: LockedArea(area: LockArea.target, child: TargetTab())),
+            _KeepAlive(child: LockedArea(area: LockArea.finance, child: FinanceTab())),
+          ],
+        ),
       ),
     );
     return AnnotatedRegion<SystemUiOverlayStyle>(
@@ -151,90 +164,20 @@ class _ShellScreenState extends State<ShellScreen> {
             child: ClipRRect(borderRadius: BorderRadius.circular(frameRadius), child: content),
           ),
         ),
-        bottomNavigationBar: _BottomNav(
-          controller: _pageController,
-          tab: _tab,
-          items: _tabIcons,
-          onTap: _goToTab,
-        ),
-      ),
-    );
-  }
-}
-
-/// Bar navigasi bawah di bingkai berwarna tinta tema, hanya ikon. Tab aktif ditandai pil terang yang ikut bergeser mengikuti
-/// geseran halaman.
-class _BottomNav extends StatelessWidget {
-  final PageController controller;
-  final int tab;
-  final List<({IconData icon, String tooltip})> items;
-  final ValueChanged<int> onTap;
-
-  const _BottomNav({required this.controller, required this.tab, required this.items, required this.onTap});
-
-  static const _pillWidth = 64.0;
-  static const _pillHeight = 44.0;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = AppColors.of(context);
-    final bottom = MediaQuery.of(context).viewPadding.bottom;
-    final idle = c.bg.withValues(alpha: 0.62);
-    // Duduk di bingkai di bawah panel isi, tanpa latar sendiri.
-    return Padding(
-      padding: EdgeInsets.fromLTRB(framePad, (frameNavHeight - _pillHeight) / 2, framePad, (frameNavHeight - _pillHeight) / 2 + bottom),
-      child: SizedBox(
-        height: _pillHeight,
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            final slot = constraints.maxWidth / items.length;
-            return AnimatedBuilder(
-              animation: controller,
-              builder: (context, _) {
-                // Posisi halaman yang kontinu, supaya pil ikut bergerak saat
-                // halaman digeser dengan jari.
-                final page = controller.hasClients && controller.position.hasContentDimensions ? controller.page ?? tab.toDouble() : tab.toDouble();
-                return Stack(
-                  children: [
-                    Positioned(
-                      left: slot * page + (slot - _pillWidth) / 2,
-                      top: 0,
-                      width: _pillWidth,
-                      height: _pillHeight,
-                      child: DecoratedBox(
-                        decoration: BoxDecoration(color: c.card, borderRadius: BorderRadius.circular(99)),
-                      ),
-                    ),
-                    Row(
-                      children: [
-                        for (var i = 0; i < items.length; i++)
-                          Expanded(
-                            child: Tooltip(
-                              message: items[i].tooltip,
-                              child: Semantics(
-                                selected: tab == i,
-                                button: true,
-                                child: GestureDetector(
-                                  onTap: () => onTap(i),
-                                  behavior: HitTestBehavior.opaque,
-                                  child: Center(
-                                    child: Icon(
-                                      items[i].icon,
-                                      size: 22,
-                                      color: Color.lerp(c.tabActive, idle, (page - i).abs().clamp(0.0, 1.0)),
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ),
-                      ],
-                    ),
-                  ],
-                );
-              },
-            );
-          },
+        bottomNavigationBar: Padding(
+          padding: EdgeInsets.fromLTRB(
+            framePad,
+            (frameNavHeight - LiquidNavBar.pillHeight) / 2,
+            framePad,
+            (frameNavHeight - LiquidNavBar.pillHeight) / 2 + MediaQuery.of(context).viewPadding.bottom,
+          ),
+          child: LiquidNavBar(
+            controller: _pageController,
+            tab: _tab,
+            items: _tabIcons,
+            onTap: _goToTab,
+            dragging: _dragging,
+          ),
         ),
       ),
     );

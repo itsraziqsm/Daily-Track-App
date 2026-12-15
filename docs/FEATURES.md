@@ -37,6 +37,13 @@ Tampilan mengikuti desain "Daily Track" (handoff dari claude.ai/design); isi tem
   lokal `packages/grou_sound`, jadi tidak ada yang perlu diubah di folder `android/`.
 - **Navigasi** — empat tab ikon di bawah (Hari Ini, Agenda, Target, Keuangan), bisa diketuk
   atau digeser kanan-kiri. **Pengaturan** dibuka dari ikon profil di kanan lonceng notifikasi.
+  Isi aplikasi berada di panel bersudut bulat di dalam bingkai sewarna tinta tema; navbar hanya
+  ikon di bingkai bawah. Tab aktif ditandai **pil cair**: saat tab diketuk, tepi depannya berlari
+  duluan sampai menutupi tab asal dan tujuan sambil menipis, lalu tepi belakang menyusul dengan
+  pantulan kenyal kecil; saat halaman digeser jari, pil mengikuti dengan gerak yang sama; menekan
+  tab lain membuat pil condong ke arahnya. Ikon berganti warna tepat sebatas bentuk pil. Subpage
+  yang dibuka dari halaman utama **mengembang dari panel** memenuhi layar, lalu menyusut kembali
+  saat ditutup.
 - **Keuangan** — pengeluaran bulanan dan rancangan tabungan:
   - **Gaji** diisi sekali dan berlaku tiap bulan sampai diubah; mengubahnya tidak mengubah bulan
     lalu. **Pemasukan lain** (bonus, freelance) dicatat per transaksi.
