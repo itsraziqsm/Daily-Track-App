@@ -14,7 +14,7 @@ GroU follows a 24-hour schedule, marks each task on time, late or cancelled, and
 ![Provider](https://img.shields.io/badge/state-Provider-7E57C2)
 ![Version](https://img.shields.io/badge/version-1.4.0-F0871F)
 
-<img src="docs/img/hero.png" alt="GroU screens: Today (Sol), Installments (Abyssus), Targets (Imperium) and Agenda (Gründorf)" width="100%">
+<img src="docs/img/hero.png" alt="GroU screens: Today (Sol), Installments (Abyssus), Target history chart (Imperium) and Agenda (Gründorf)" width="100%">
 
 </div>
 
@@ -36,7 +36,7 @@ GroU follows a 24-hour schedule, marks each task on time, late or cancelled, and
 ### 🎯 Targets
 - **Four kinds**: streaks (counted from your logs), values (e.g. weight 80 → 72 kg), counts per week, month or year, and savings goals.
 - **Progress cards**: each card fills with color as you progress. Status shows *on track*, *behind* or *missed deadline*.
-- **Smooth history chart**: older weeks are averaged into a smooth curve. Drag along it to read the values.
+- **History chart**: thin gradient bars rise to a smooth curve (older weeks are averaged). Each bar is colored by how close it is to the target, from the theme's warning color through yellow to its success color. Drag along it to read the values.
 
 ### 💰 Finance
 - **Monthly budget**: salary, a projection of this month's balance, and the transaction history.
@@ -49,11 +49,14 @@ GroU follows a 24-hour schedule, marks each task on time, late or cancelled, and
 
 ### 🎨 Themes
 - **Built-in themes**: **Sol** (light cream) and **Luna** (warm dark), or *follow device*, which switches between them.
-- **Signature themes**: **Soren** (Raja Ampat sea and sand), **Parvata** (misty mountain blue) **Imperium** (Roman terracotta on marble) **Abyssus** (deep-sea teal, dark) and **Gründorf** (green meadow under a light-blue sky).
+- **Signature themes**: **Soren** (Raja Ampat sea and sand), **Parvata** (misty mountain blue), **Imperium** (Roman terracotta on marble), **Abyssus** (deep-sea teal, dark) and **Gründorf** (green meadow under a light-blue sky).
 - **Full-screen picker**: swipe through the themes and the whole screen recolors live; nothing changes until you tap *Pakai*.
 
+### 🧭 Navigation
+- **Framed layout**: the app sits in a rounded panel inside a frame in the theme's ink color; the four tabs are icon-only in the bottom frame, and the active tab's pill slides along as you swipe between pages.
+
 ### 🔒 Privacy, notifications & insights
-- **App lock**: lock the whole app or only chosen sections, with a 6-digit PIN or a pattern, plus optional biometrics.
+- **App lock**: lock the whole app or only chosen sections, with a 6-digit PIN or a pattern, plus optional biometrics. The code is stored as a salted PBKDF2 hash.
 - **Scheduled notifications**: task reminders, morning and evening summaries, agenda reminders and a spending alert.
 - **Ringtones**: choose a custom ringtone and manage a ringtone library.
 - **Statistics**: a weekly discipline ring and the most common cancellation reasons.
