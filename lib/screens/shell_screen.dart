@@ -139,8 +139,7 @@ class _ShellScreenState extends State<ShellScreen> {
   }
 }
 
-/// Bar navigasi bawah: pita berwarna tinta tema dengan sudut atas membulat,
-/// hanya ikon. Tab aktif ditandai pil terang yang ikut bergeser mengikuti
+/// Bar navigasi bawah: pil mengambang berwarna tinta tema, hanya ikon. Tab aktif ditandai pil terang yang ikut bergeser mengikuti
 /// geseran halaman.
 class _BottomNav extends StatelessWidget {
   final PageController controller;
@@ -158,11 +157,13 @@ class _BottomNav extends StatelessWidget {
     final c = AppColors.of(context);
     final bottom = MediaQuery.of(context).viewPadding.bottom;
     final idle = c.bg.withValues(alpha: 0.62);
+    // Mengambang: berjarak dari tepi kiri, kanan, dan bawah layar.
     return Container(
-      padding: EdgeInsets.fromLTRB(14, 10, 14, 10 + bottom),
+      margin: EdgeInsets.fromLTRB(16, 6, 16, 12 + bottom),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
       decoration: BoxDecoration(
         color: c.ink,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+        borderRadius: BorderRadius.circular(31),
       ),
       child: SizedBox(
         height: _pillHeight,
