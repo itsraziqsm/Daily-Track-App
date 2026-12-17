@@ -170,7 +170,7 @@ class _ShellScreenState extends State<ShellScreen> {
               Expanded(
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: framePad),
-                  child: ClipRRect(borderRadius: BorderRadius.circular(frameRadius), child: content),
+                  child: ClipRRect(borderRadius: frameBorderRadius, child: content),
                 ),
               ),
             ],

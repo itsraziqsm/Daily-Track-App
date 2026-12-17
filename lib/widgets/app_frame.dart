@@ -15,8 +15,14 @@ const framePad = 6.0;
 /// pengaturan.
 const frameTopBar = 48.0;
 
-/// Sudut panel isi.
+/// Sudut bawah panel isi.
 const frameRadius = 28.0;
+
+/// Sudut atas panel isi, lebih kecil supaya rapi di bawah tombol bingkai atas.
+const frameTopRadius = 14.0;
+
+/// Bentuk sudut panel isi.
+const frameBorderRadius = BorderRadius.vertical(top: Radius.circular(frameTopRadius), bottom: Radius.circular(frameRadius));
 
 /// Tinggi isi navbar di bingkai bawah (pil 44 + jarak 8 atas-bawah), di luar
 /// ruang gestur sistem.
@@ -107,9 +113,10 @@ class _ExpandFromPanel extends StatelessWidget {
       builder: (context, child) {
         final t = grow.value;
         final rect = Rect.lerp(panel, full, t)!;
-        final radius = lerpDouble(frameRadius, 0, t)!;
+        final top = Radius.circular(lerpDouble(frameTopRadius, 0, t)!);
+        final bottom = Radius.circular(lerpDouble(frameRadius, 0, t)!);
         return ClipPath(
-          clipper: _RRectClipper(RRect.fromRectAndRadius(rect, Radius.circular(radius))),
+          clipper: _RRectClipper(RRect.fromRectAndCorners(rect, topLeft: top, topRight: top, bottomLeft: bottom, bottomRight: bottom)),
           child: ColoredBox(
             color: c.bg,
             child: Opacity(opacity: fade.value, child: child),
