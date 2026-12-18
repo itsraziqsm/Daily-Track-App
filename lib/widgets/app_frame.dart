@@ -11,9 +11,8 @@ import '../theme/app_theme.dart';
 /// Tebal bingkai di kiri dan kanan layar.
 const framePad = 6.0;
 
-/// Tinggi bingkai atas di bawah status bar, tempat tombol notifikasi dan
-/// pengaturan.
-const frameTopBar = 48.0;
+/// Jarak panel isi dari bawah status bar.
+const frameTopGap = 4.0;
 
 /// Sudut panel isi.
 const frameRadius = 28.0;
@@ -26,7 +25,7 @@ const frameNavHeight = 60.0;
 Rect framePanelRect(MediaQueryData mq) {
   final size = mq.size;
   final pad = mq.viewPadding;
-  return Rect.fromLTRB(framePad, pad.top + frameTopBar, size.width - framePad, size.height - frameNavHeight - pad.bottom);
+  return Rect.fromLTRB(framePad, pad.top + frameTopGap, size.width - framePad, size.height - frameNavHeight - pad.bottom);
 }
 
 /// Mencatat halaman mana yang dibuka langsung dari halaman utama (rute

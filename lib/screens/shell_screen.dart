@@ -71,16 +71,14 @@ class _ShellScreenState extends State<ShellScreen> {
   @override
   Widget build(BuildContext context) {
     final c = AppColors.of(context);
-    // Bingkai sewarna navbar mengelilingi seluruh layar; halaman berada di
-    // panel bersudut bulat di dalamnya.
+    // Bingkai sewarna navbar mengelilingi seluruh layar; isi aplikasi (app
+    // bar + halaman) berada di panel bersudut bulat di dalamnya.
     final frameDark = ThemeData.estimateBrightnessForColor(c.ink) == Brightness.dark;
-    // Tombol notifikasi dan pengaturan duduk di bingkai atas, di atas panel.
-    final onFrame = c.bg;
-    final topBar = SizedBox(
-      height: frameTopBar,
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.end,
-        children: [
+    final content = Scaffold(
+      backgroundColor: c.bg,
+      appBar: AppBar(
+        toolbarHeight: 48,
+        actions: [
           Padding(
             padding: const EdgeInsets.only(right: 4),
             child: GestureDetector(
@@ -94,7 +92,7 @@ class _ShellScreenState extends State<ShellScreen> {
                 child: Stack(
                   alignment: Alignment.center,
                   children: [
-                    Icon(LucideIcons.bell, size: 21, color: onFrame),
+                    Icon(LucideIcons.bell, size: 21, color: c.ink),
                     Positioned(
                       top: 7,
                       right: 7,
@@ -111,7 +109,7 @@ class _ShellScreenState extends State<ShellScreen> {
           ),
           // Semua pengaturan dibuka dari sini.
           Padding(
-            padding: const EdgeInsets.only(right: framePad + 14),
+            padding: const EdgeInsets.only(right: 14),
             child: Tooltip(
               message: 'Pengaturan',
               child: GestureDetector(
@@ -122,16 +120,13 @@ class _ShellScreenState extends State<ShellScreen> {
                 child: SizedBox(
                   width: 38,
                   height: 38,
-                  child: Icon(LucideIcons.circleUserRound, size: 22, color: onFrame),
+                  child: Icon(LucideIcons.circleUserRound, size: 22, color: c.ink),
                 ),
               ),
             ),
           ),
         ],
       ),
-    );
-    final content = Scaffold(
-      backgroundColor: c.bg,
       body: NotificationListener<ScrollNotification>(
         // Hanya geseran halaman oleh jari (bukan animasi ketukan tab, bukan
         // daftar di dalam halaman) yang membuat pil mengikuti posisi halaman.
@@ -164,16 +159,9 @@ class _ShellScreenState extends State<ShellScreen> {
         backgroundColor: c.ink,
         body: SafeArea(
           bottom: false,
-          child: Column(
-            children: [
-              topBar,
-              Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: framePad),
-                  child: ClipRRect(borderRadius: BorderRadius.circular(frameRadius), child: content),
-                ),
-              ),
-            ],
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(framePad, frameTopGap, framePad, 0),
+            child: ClipRRect(borderRadius: BorderRadius.circular(frameRadius), child: content),
           ),
         ),
         bottomNavigationBar: Padding(
