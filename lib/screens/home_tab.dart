@@ -37,6 +37,7 @@ class HomeTab extends StatelessWidget {
             streak: provider.perfectStreak,
             doneCount: provider.doneCount,
             totalCount: provider.totalCount,
+            offDay: provider.isOffToday,
             donePct: provider.totalCount == 0 ? 0 : provider.onTimeCount / provider.totalCount,
             latePct: provider.totalCount == 0 ? 0 : provider.lateCount / provider.totalCount,
           ),
@@ -182,6 +183,7 @@ class _HeaderDelegate extends SliverPersistentHeaderDelegate {
   final int streak;
   final int doneCount;
   final int totalCount;
+  final bool offDay;
   final double donePct;
   final double latePct;
 
@@ -191,6 +193,7 @@ class _HeaderDelegate extends SliverPersistentHeaderDelegate {
     required this.streak,
     required this.doneCount,
     required this.totalCount,
+    required this.offDay,
     required this.donePct,
     required this.latePct,
   });
@@ -360,7 +363,7 @@ class _HeaderDelegate extends SliverPersistentHeaderDelegate {
                   duration: const Duration(milliseconds: 450),
                   curve: Curves.easeOutCubic,
                   builder: (context, value, _) => Text(
-                    '${value.round()}/$totalCount selesai',
+                    offDay ? 'Libur' : '${value.round()}/$totalCount selesai',
                     style: TextStyle(fontSize: 12, height: 1.2, fontWeight: FontWeight.w700, color: c.ink),
                   ),
                 ),
@@ -421,6 +424,7 @@ class _HeaderDelegate extends SliverPersistentHeaderDelegate {
       oldDelegate.streak != streak ||
       oldDelegate.doneCount != doneCount ||
       oldDelegate.totalCount != totalCount ||
+      oldDelegate.offDay != offDay ||
       oldDelegate.donePct != donePct ||
       oldDelegate.latePct != latePct;
 }

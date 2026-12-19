@@ -101,6 +101,16 @@ void main() {
     expect(schedule.completedStreak, 2);
   });
 
+  test('progres hari ini hanya menghitung kegiatan yang aktif', () async {
+    await fill(today);
+    await schedule.load();
+    expect(schedule.doneCount, schedule.totalCount);
+
+    await schedule.setDayOverride(from: today, to: today, kind: DayOverrideKind.off);
+    expect(schedule.totalCount, 0);
+    expect(schedule.doneCount, 0, reason: 'log lama tidak tampil sebagai 3/0');
+  });
+
   test('pengelompokan tanggal berurutan jadi rentang', () {
     String k(int d) => AppTime.dateKey(DateTime(2026, 12, d));
     final ranges = groupOverrides([

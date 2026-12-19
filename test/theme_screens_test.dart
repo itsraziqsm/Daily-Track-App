@@ -13,6 +13,7 @@ import 'package:grou/data/seed_activities.dart';
 import 'package:grou/db/database_helper.dart';
 import 'package:grou/models/agenda_item.dart';
 import 'package:grou/models/daily_log.dart';
+import 'package:grou/models/day_override.dart';
 import 'package:grou/models/finance.dart';
 import 'package:grou/providers/finance_provider.dart';
 import 'package:grou/screens/finance_tab.dart';
@@ -49,6 +50,7 @@ import 'package:grou/screens/template_editor_screen.dart';
 import 'package:grou/theme/app_theme.dart';
 import 'package:grou/theme/app_themes.dart';
 import 'package:grou/screens/theme_picker_screen.dart';
+import 'package:grou/screens/day_overrides_screen.dart';
 import 'package:grou/screens/fixed_costs_screen.dart';
 import 'package:grou/utils/app_time.dart';
 import 'package:grou/widgets/sheet_parts.dart';
@@ -173,11 +175,16 @@ Future<void> _seedFinance(FinanceProvider finance) async {
   await db.setSalary(start, 6500000);
   await db.setSetting('savings.opening', '12000000');
   await db.setSetting('savings.openingMonth', start.key);
-  await db.saveRecurringExpense(RecurringExpense(title: 'Kos', category: 'Tempat tinggal', amount: 1500000, from: start));
-  await db.saveRecurringExpense(RecurringExpense(title: 'Internet', category: 'Tagihan & utilitas', amount: 350000, from: start));
+  // Jatuh tempo relatif terhadap hari ini: Kos sudah dibayar, Internet
+  // besok, cicilan motor hari ini, paylater terlambat.
+  final d = finance.today.day;
+  final kosId = await db.saveRecurringExpense(RecurringExpense(title: 'Kos', category: 'Tempat tinggal', amount: 1500000, from: start, dueDay: 1));
+  await db.saveRecurringPayment(RecurringPayment(recurringId: kosId, month: now));
+  await db.saveRecurringExpense(RecurringExpense(title: 'Internet', category: 'Tagihan & utilitas', amount: 350000, from: start, dueDay: d < 28 ? d + 1 : 28));
+  await db.saveRecurringExpense(RecurringExpense(
+      title: 'Cicilan motor', category: 'Cicilan & utang', amount: 900000, from: now.plus(-2), until: now.plus(9), installment: true, dueDay: d));
   await db.saveRecurringExpense(
-      RecurringExpense(title: 'Cicilan motor', category: 'Cicilan & utang', amount: 900000, from: now.plus(-2), until: now.plus(9), installment: true));
-  await db.saveRecurringExpense(RecurringExpense(title: 'Paylater', category: 'Cicilan & utang', amount: 250000, from: now.plus(-1), installment: true));
+      RecurringExpense(title: 'Paylater', category: 'Cicilan & utang', amount: 250000, from: now.plus(-1), installment: true, dueDay: d > 3 ? d - 3 : 1));
   final debtId = await db.saveDebt(Debt(title: 'Utang ke Budi', total: 2000000, createdAt: start.start));
   await db.addFinanceEntry(
       FinanceEntry(kind: FinanceEntryKind.expense, date: now.start, amount: 500000, category: 'Cicilan & utang', note: 'Utang ke Budi', debtId: debtId));
@@ -452,6 +459,15 @@ void main() {
       await shot('4s_tetap_cicilan');
       expect(find.byType(FixedCostsScreen), findsOneWidget);
       expect(find.text('Kos'), findsOneWidget);
+      expect(find.text('Sudah dibayar'), findsOneWidget, reason: 'Kos ditandai dibayar bulan ini');
+      // Sheet pengeluaran tetap: jatuh tempo dan "Sudah dibayar".
+      await tester.tap(find.text('Kos'));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.textContaining('Sudah dibayar '));
+      await shot('4t_sheet_tetap_jatuh_tempo');
+      expect(find.text('Tiap tanggal 1'), findsOneWidget);
+      navigatorKey.currentState!.pop();
+      await tester.pumpAndSettle();
       expect(find.text('Cicilan motor'), findsNothing, reason: 'cicilan ada di tab Cicilan');
       await tester.tap(find.text('Cicilan'));
       await tester.pump(const Duration(milliseconds: 160));
@@ -680,6 +696,32 @@ void main() {
       nav.push(MaterialPageRoute(builder: (_) => TemplateEditorScreen(template: provider.templates.first)));
       await shot('13_edit_template');
       nav.pop();
+      await tester.pumpAndSettle();
+
+      // Hari libur: rentang mudik ke depan, satu tanggal bertemplate lain, lalu
+      // hari ini libur karena sakit.
+      final now = AppTime.now();
+      DateTime inDays(int n) => DateTime(now.year, now.month, now.day + n);
+      await tester.runAsync(() async {
+        await provider.setDayOverride(from: inDays(3), to: inDays(6), kind: DayOverrideKind.off, note: 'Mudik');
+        await provider.setDayOverride(from: inDays(9), to: inDays(9), kind: DayOverrideKind.template, templateId: provider.templates.first.id, note: 'Ujian');
+      });
+      nav.push(MaterialPageRoute(builder: (_) => const DayOverridesScreen()));
+      await shot('14_hari_libur');
+      expect(find.text('Mudik'), findsOneWidget);
+      showDayOverrideSheet(navigatorKey.currentContext!);
+      await shot('14a_sheet_hari_libur');
+      nav.pop();
+      await tester.pumpAndSettle();
+      nav.pop();
+      await tester.pumpAndSettle();
+      await tester.runAsync(() => provider.setDayOverride(from: inDays(0), to: inDays(0), kind: DayOverrideKind.off, note: 'Sakit'));
+      nav.popUntil((route) => route.isFirst);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Hari Ini'));
+      await shot('1d_hari_ini_libur');
+      expect(find.text('Hari ini libur · Sakit'), findsOneWidget);
+      await tester.runAsync(() => provider.clearDayOverrides([for (final o in provider.dayOverrides) o.date]));
       await tester.pumpAndSettle();
       await settleDatabase();
     });

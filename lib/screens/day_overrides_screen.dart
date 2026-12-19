@@ -119,7 +119,7 @@ class _RangeRow extends StatelessWidget {
     final provider = context.watch<ScheduleProvider>();
     final o = range.sample;
     final template = o.isOff ? null : provider.templates.where((t) => t.id == o.templateId).firstOrNull;
-    final title = o.isOff ? (o.note ?? 'Libur') : 'Template ${template?.name ?? '—'}';
+    final title = o.isOff ? (o.note ?? 'Libur') : (template?.name ?? 'Template terhapus');
     final sub = [
       _rangeLabel(range.from, range.to),
       if (range.days > 1) '${range.days} hari',

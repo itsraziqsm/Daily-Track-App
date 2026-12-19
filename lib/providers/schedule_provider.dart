@@ -118,12 +118,19 @@ class ScheduleProvider extends ChangeNotifier {
   List<DailyLog> get cancelledLogs =>
       _allLogs.where((l) => l.status == LogStatus.cancelled).toList();
 
+  // Hanya log kegiatan yang aktif hari ini: saat libur atau ganti template,
+  // log lama milik kegiatan lain tidak ikut terhitung.
+  Iterable<DailyLog> get _activeTodayLogs {
+    final ids = {for (final a in activities) a.id};
+    return _todayLogs.values.where((l) => ids.contains(l.activityId));
+  }
+
   int get doneCount =>
-      _todayLogs.values.where((l) => l.status != LogStatus.cancelled).length;
+      _activeTodayLogs.where((l) => l.status != LogStatus.cancelled).length;
   int get lateCount =>
-      _todayLogs.values.where((l) => l.status == LogStatus.late).length;
+      _activeTodayLogs.where((l) => l.status == LogStatus.late).length;
   int get onTimeCount =>
-      _todayLogs.values.where((l) => l.status == LogStatus.done).length;
+      _activeTodayLogs.where((l) => l.status == LogStatus.done).length;
   int get totalCount => activities.length;
 
   Future<void> load() async {

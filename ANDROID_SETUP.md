@@ -236,6 +236,24 @@ Fitur **Sertakan bukti** memakai `image_picker`. Tidak ada yang perlu ditambahka
 - Di HP dengan memori sangat sempit, Android kadang menutup GroU saat kamera terbuka. Bila itu
   terjadi, modal tertutup dan fotonya tidak tersimpan; cukup ulangi.
 
+## 4d. Widget layar utama
+
+Widget **GroU · Hari ini** dan **GroU · Catat pengeluaran** ada di plugin lokal
+`packages/grou_widget`: receiver, layout, dan info widget-nya ikut digabung ke manifest aplikasi
+saat build, jadi **tidak ada yang perlu ditambahkan** ke folder `android/`. Setelah build ulang
+(bukan hot restart), tahan layar utama → Widget → GroU.
+
+- Ketukan widget membuka `MainActivity` dengan intent baru; template `flutter create` sudah
+  memakai `android:launchMode="singleTop"`, jadi aplikasi yang sedang terbuka menerima aksinya
+  tanpa membuat layar kedua. Jangan ubah ke `standard`.
+- Widget menyegarkan diri dengan alarm *inexact* (`AlarmManager.set`), jadi tidak butuh izin
+  `SCHEDULE_EXACT_ALARM`; di mode hemat daya, pergantian kegiatan bisa terlambat beberapa menit.
+- Batang progres di widget Hari ini hanya tampil di Android 12+ (warnanya baru bisa diatur dari
+  sana); di versi lama progres tetap terlihat sebagai angka.
+- Kode Kotlin-nya sudah dikompilasi terhadap API 34 dan embedding Flutter, tapi tampilan widget di
+  launcher belum dicoba di perangkat; bila ada yang janggal, laporkan beserta versi Android dan
+  launcher-nya.
+
 ## 5. Setelah itu
 
 ```bash

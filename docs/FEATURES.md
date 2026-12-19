@@ -27,8 +27,10 @@ Tampilan mengikuti desain "Daily Track" (handoff dari claude.ai/design); isi tem
   butuh penyesuaian di `ANDROID_SETUP.md` bagian 4.
 - **Notifikasi** — Pengaturan → Pengingat: sakelar **Notifikasi** utama (mati = tidak ada
   notifikasi apa pun) dan **Setelan notifikasi** untuk tiap jenis: kegiatan (10 menit sebelum
-  mulai), agenda, ringkasan harian (pagi 06.00, malam 21.30), dan **pengingat pengeluaran** —
-  sekali sebulan saat pengeluaran bulan berjalan mencapai 70% dari pemasukannya.
+  mulai), agenda, ringkasan harian (pagi 06.00, malam 21.30), **pengingat pengeluaran** —
+  sekali sebulan saat pengeluaran bulan berjalan mencapai 70% dari pemasukannya — dan
+  **pengingat jatuh tempo** (H-2 dan hari H pukul 09.00 untuk tagihan/cicilan yang belum
+  ditandai dibayar).
   Paling atas ada **Nada dering** (bawaan perangkat, nada sistem, atau file audio yang
   diunggah) dan **Pustaka nada dering** (nada yang pernah dipakai; bisa diputar, dipakai lagi,
   atau dihapus). File unggahan disalin ke folder `Notifications/GroU` lewat MediaStore supaya
@@ -61,14 +63,29 @@ Tampilan mengikuti desain "Daily Track" (handoff dari claude.ai/design); isi tem
       dicatat sebagai pengeluaran tidak tetap bulan itu; lunas otomatis saat terbayar penuh.
     - Pengeluaran tetap lama berkategori "Cicilan & utang" yang masih berjalan otomatis pindah ke
       tab Cicilan (database v9), tanpa tenor.
+  - **Jatuh tempo & sudah dibayar** — pengeluaran tetap dan cicilan terikat bisa diberi
+    **tanggal jatuh tempo** tiap bulan (1–31; bulan yang lebih pendek memakai tanggal terakhirnya,
+    mis. tgl 31 → 28 Feb). Di sheet-nya ada **Sudah dibayar \<bulan\>** dengan bukti opsional; di
+    daftar Tetap & cicilan ada **centang cepat** di tiap baris (mencabut centang yang berbukti
+    meminta konfirmasi karena buktinya ikut terhapus) dan status jatuh tempo: *Jatuh tempo tgl 5*,
+    *besok/lusa*, *hari ini*, *Terlambat n hari*, atau *Sudah dibayar*. Tab Keuangan menampilkan
+    banner **n tagihan perlu dibayar** (maks. tiga baris) untuk yang dekat, hari ini, atau
+    terlambat. Notifikasi **Pengingat jatuh tempo** muncul H-2 dan hari H pukul 09.00 untuk yang
+    belum dibayar; bulan ini dan bulan depan dijadwalkan sekaligus dan diperbarui tiap data
+    keuangan dimuat. Status bayar hanya penanda — jumlahnya tetap terhitung otomatis tiap bulan.
+    Mengubah jumlah pengeluaran tetap (yang memecah barisnya) ikut memindahkan status bayar bulan
+    ini ke baris baru. Tombol lama "Tandai lunas" di cicilan menjadi **Lunasi & akhiri bulan ini**
+    supaya tidak tertukar dengan "Sudah dibayar".
   - **Sertakan bukti** (saklar, mati secara bawaan) di modal **Catat pengeluaran**, **Bayar**
     utang, dan sunting cicilan terikat (bukti bayar bulan ini). Gambar diambil dari **kamera**
     (aplikasi kamera bawaan HP) atau **galeri**; semua format yang bisa dibuka HP diterima (JPEG,
     PNG, WebP, GIF, BMP, HEIC). Sebelum disimpan, gambar selalu direduksi: diputar sesuai
     orientasi kamera, sisi terpanjang maks. 1600 px, transparansi diratakan putih, disimpan ulang
     sebagai JPEG kualitas 70 (±150–400 KB), dan **metadata EXIF dibuang** (termasuk lokasi GPS).
-    File disimpan di folder privat aplikasi; database hanya menyimpan namanya (v10: kolom
-    `finance_entries.proof` dan tabel `installment_payments` per cicilan per bulan). Transaksi
+    File disimpan di folder privat aplikasi; database hanya menyimpan namanya (kolom
+    `finance_entries.proof`, dan sejak v11 tabel `recurring_payments` per pengeluaran tetap/cicilan
+    per bulan — baris berarti sudah dibayar, bukti opsional; isi `installment_payments` v10
+    dipindah ke sana). Transaksi
     berbukti diberi ikon klip di riwayat (diketuk → layar penuh, bisa dicubit); bukti bisa
     diganti, dihapus, atau dimatikan saat menyunting. Menghapus transaksi atau cicilan ikut
     menghapus file buktinya.
@@ -87,6 +104,37 @@ Tampilan mengikuti desain "Daily Track" (handoff dari claude.ai/design); isi tem
   - **Saldo tabungan** = saldo yang diisi + sisa tiap bulan yang sudah selesai − penarikan
     tabungan. **Proyeksi** saldo di akhir tiap tahun sampai lima tahun ke depan, bila sisa per
     bulan tetap seperti rata-rata.
+- **Hari libur & pengecualian** — Pengaturan → Template kegiatan → **Hari libur &
+  pengecualian** (atau **Tandai libur** di bawah daftar agenda tanggal mana pun). Tandai satu
+  tanggal atau rentang (maks. 62 hari sekali simpan) sebagai **Libur** dengan keterangan
+  (pilihan cepat Sakit, Cuti, Mudik, Libur nasional, atau teks sendiri), atau pakai **Template
+  lain** khusus tanggal itu. Pada hari libur:
+  - Hari Ini menampilkan kartu **Hari ini libur · keterangan** dengan **Batalkan libur**, tanpa
+    daftar kegiatan; pengingat kegiatan tidak berbunyi, ringkasan pagi berbunyi "Hari ini libur".
+  - Streak (hari sempurna dan hari lengkap untuk target) **melewati** hari libur: tidak menambah,
+    tapi juga tidak memutus. Rata-rata 7 hari di Statistik tidak menghitungnya (batangnya diganti
+    tanda *libur*), dan kisi 28 hari di target streak menandainya.
+  - Agenda menandai tanggal libur dengan titik kuning tua dan keterangannya.
+  Daftar pengecualian dikelompokkan jadi rentang (hari ini & ke depan, lalu yang sudah lewat);
+  ketuk untuk menghapus. Rentang baru menimpa pengecualian lama di tanggal yang sama; log yang
+  sudah tercatat tidak dihapus. Menghapus template ikut menghapus tanggal yang memakainya.
+  Karena pengingat kegiatan dijadwalkan berulang harian dari jadwal hari ini, saat hari ini atau
+  besok punya pengecualian pengingatnya dijadwalkan sekali saja untuk sisa hari ini, lalu disusun
+  ulang saat aplikasi dibuka. Tersimpan di tabel `day_overrides` (v11), satu baris per tanggal.
+- **Widget layar utama (Android)** — dua widget dari plugin lokal `packages/grou_widget`:
+  - **GroU · Hari ini** (3 × 2, bisa diubah ukurannya): kegiatan **sekarang** (yang sedang berjalan
+    dan belum dicentang) atau **berikutnya** dengan jam dan "n mnt lagi", atau kegiatan pertama
+    **besok**/hari kerja berikutnya bila hari ini sudah habis; progres hari ini (mis. 3/23) dengan
+    batang progres (Android 12+); kartu libur pada hari libur. Ketuk → Hari Ini.
+  - **GroU · Catat pengeluaran** (3 × 1): ketuk → tab Keuangan lalu formulir **Catat
+    pengeluaran**. Kunci tetap berlaku: layar kunci aplikasi dan kunci bagian Keuangan dibuka
+    dulu. Widget ini tidak menampilkan angka keuangan apa pun.
+  - Warnanya mengikuti bingkai tema aktif (latar tinta, teks warna latar, aksen oranye).
+  - Aplikasi mengirim jadwal 7 hari ke depan (status centang hanya untuk hari ini) beserta offset
+    zona waktu aplikasi, hanya bila isinya berubah; widget menghitung sendiri kegiatan yang
+    berjalan dari jam HP, jadi tetap benar seminggu walau aplikasi tidak dibuka, dan menyegarkan
+    diri sekitar batas kegiatan berikutnya lewat alarm inexact (tanpa izin alarm presis).
+  - Bila kunci **Semua** aktif, widget hanya menampilkan "Terkunci" tanpa judul kegiatan.
 - **Tampilan default polos** — kartu kegiatan tampil apa adanya. Tombol **Batalkan** dan **Tandai
   selesai** hanya muncul pada kegiatan yang jamnya sedang berjalan (di dalam rentang
   mulai–selesai); kegiatan lain tetap bisa ditandai lewat lingkaran centang di kanan kartu.
@@ -137,9 +185,10 @@ Tampilan mengikuti desain "Daily Track" (handoff dari claude.ai/design); isi tem
   tanda seru untuk terlambat, garis lalu titiknya; silang untuk dibatalkan, dua goresan tanpa
   isian) (`lib/widgets/animated_check_circle.dart`). Irama dan proporsinya diambil dari aset animasi
   yang disediakan, tapi digambar sebagai vektor agar transparan, tajam, dan ikut warna palet.
-- **Data lokal** — sqflite dengan skema v9: `daily_logs`, `app_settings`, `templates`,
-  `template_activities`, `day_assignments`, `agenda_items`, `agenda_occurrences`, `targets`,
-  `target_entries`, `salary_changes`, `finance_entries`, `recurring_expenses`, `debts`. Migrasi dari
+- **Data lokal** — sqflite dengan skema v11: `daily_logs`, `app_settings`, `templates`,
+  `template_activities`, `day_assignments`, `day_overrides`, `agenda_items`, `agenda_occurrences`,
+  `targets`, `target_entries`, `salary_changes`, `finance_entries`, `recurring_expenses` (dengan
+  `dueDay`), `recurring_payments`, `debts`. Migrasi dari
   skema lama menjaga log yang sudah ada. Menyunting template mempertahankan id kegiatannya, jadi
   log lama tetap menunjuk ke kegiatan yang benar.
 - **Batalkan kegiatan** — bottom sheet memilih alasan singkat (chip) termasuk opsi teks bebas
@@ -159,7 +208,8 @@ Tampilan mengikuti desain "Daily Track" (handoff dari claude.ai/design); isi tem
     tersedia di `lib/widgets/history_status.dart` untuk dipakai lagi.
 - **Target** — empat jenis, masing-masing dengan halaman detail:
   - **Streak**: hari beruntun yang semua kegiatannya selesai (terlambat tetap dihitung, pembatalan
-    memutus), dihitung otomatis dari log. Hari ini yang belum lengkap tidak memutus streak.
+    memutus), dihitung otomatis dari log. Hari ini yang belum lengkap tidak memutus streak, begitu
+    juga hari libur.
     Detailnya menampilkan rekor terpanjang dan kisi 28 hari terakhir.
   - **Angka**: catat nilai menuju target, naik atau turun (berat badan 80 → 72 kg, bench press
     60 → 100 kg). Detailnya berisi grafik garis riwayat dengan garis target. Bila riwayat

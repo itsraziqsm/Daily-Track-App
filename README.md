@@ -27,6 +27,7 @@ GroU follows a 24-hour schedule, marks each task on time, late or cancelled, and
 - **Automatic status**: tasks are *on time*, *late* (past a tolerance you choose) or *cancelled* with a reason. Each status has its own animation.
 - **Hold a task**: long-press to cancel it with a reason, or set a reminder *n* minutes before it starts. The reminder can repeat on chosen weekdays and is added to the Agenda.
 - **Templates**: edit the routine and decide which template runs on which day.
+- **Days off & exceptions**: mark a date or a range as a day off (sick, leave, going home for the holidays) or give it a different template. Days off don't count: streaks don't break and stats don't drop.
 
 ### 🗓️ Agenda
 - **Monthly calendar**: events outside the routine, such as meetings, exams or the gym.
@@ -44,6 +45,7 @@ GroU follows a 24-hour schedule, marks each task on time, late or cancelled, and
 - **Installments**:
   - *bound*: a fixed amount every month for a set tenor, with "3/12 months · Rp2.7M left";
   - *unbound*: a debt you pay off any time, in any amount.
+- **Due dates**: give a fixed cost or installment a monthly due day, tick it as *paid this month* (with optional proof), and get reminders two days before and on the day. Overdue and upcoming bills show on the Finance tab.
 - **Attach proof** (optional toggle) when logging an expense, paying a debt, or for this month's bound installment: take a photo with the phone's camera app or pick one from the gallery. Images are always shrunk (max 1600 px, JPEG) and stripped of EXIF/GPS before they are saved privately in the app.
 - **My Wallet**: savings balance and its yearly projection, the active month's report, and per-category averages. Pull the wallet card down to open it.
 
@@ -57,7 +59,8 @@ GroU follows a 24-hour schedule, marks each task on time, late or cancelled, and
 
 ### 🔒 Privacy, notifications & insights
 - **App lock**: lock the whole app or only chosen sections, with a 6-digit PIN or a pattern, plus optional biometrics. The code is stored as a salted PBKDF2 hash.
-- **Scheduled notifications**: task reminders, morning and evening summaries, agenda reminders and a spending alert.
+- **Scheduled notifications**: task reminders, morning and evening summaries, agenda reminders, bill due-date reminders and a spending alert.
+- **Home-screen widgets (Android)**: *Today* shows the current or next task with today's progress (e.g. 3/23); *Log expense* opens the expense form in one tap, behind the app lock if one is set.
 - **Ringtones**: choose a custom ringtone and manage a ringtone library.
 - **Statistics**: a weekly discipline ring and the most common cancellation reasons.
 
