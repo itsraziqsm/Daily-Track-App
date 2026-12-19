@@ -142,6 +142,10 @@ class RecurringExpense {
   final Month? until;
   final bool installment;
 
+  /// Tanggal jatuh tempo tiap bulan (1–31); null bila tidak diatur. Bulan
+  /// yang lebih pendek memakai tanggal terakhirnya, mis. tgl 31 → 28 Feb.
+  final int? dueDay;
+
   const RecurringExpense({
     this.id = 0,
     required this.title,
@@ -150,7 +154,16 @@ class RecurringExpense {
     required this.from,
     this.until,
     this.installment = false,
+    this.dueDay,
   });
+
+  /// Tanggal jatuh tempo pada bulan [m]; null bila tanpa jatuh tempo.
+  DateTime? dueDateIn(Month m) {
+    final d = dueDay;
+    if (d == null) return null;
+    final last = DateTime(m.year, m.month + 1, 0).day;
+    return DateTime(m.year, m.month, d < last ? d : last);
+  }
 
   bool activeIn(Month m) => !m.isBefore(from) && (until == null || !m.isAfter(until!));
 
@@ -182,6 +195,8 @@ class RecurringExpense {
     Month? until,
     bool clearUntil = false,
     bool? installment,
+    int? dueDay,
+    bool clearDueDay = false,
   }) =>
       RecurringExpense(
         id: id ?? this.id,
@@ -191,6 +206,7 @@ class RecurringExpense {
         from: from ?? this.from,
         until: clearUntil ? null : (until ?? this.until),
         installment: installment ?? this.installment,
+        dueDay: clearDueDay ? null : (dueDay ?? this.dueDay),
       );
 
   Map<String, Object?> toMap() => {
@@ -201,6 +217,7 @@ class RecurringExpense {
         'fromMonth': from.key,
         'untilMonth': until?.key,
         'installment': installment ? 1 : 0,
+        'dueDay': dueDay,
       };
 
   factory RecurringExpense.fromMap(Map<String, Object?> map) => RecurringExpense(
@@ -211,27 +228,29 @@ class RecurringExpense {
         from: Month.parse(map['fromMonth'] as String),
         until: map['untilMonth'] == null ? null : Month.parse(map['untilMonth'] as String),
         installment: (map['installment'] as int? ?? 0) == 1,
+        dueDay: map['dueDay'] as int?,
       );
 }
 
-/// Bukti bayar cicilan terikat ([RecurringExpense.installment]) untuk satu
-/// bulan. Cicilan terikat dihitung otomatis tanpa transaksi, jadi buktinya
-/// dicatat per bulan di sini.
-class InstallmentPayment {
+/// Tanda "sudah dibayar" sebuah pengeluaran tetap atau cicilan terikat
+/// untuk satu bulan, beserta gambar buktinya bila ada. Pengeluaran tetap
+/// dihitung otomatis tanpa transaksi, jadi status bayarnya dicatat di sini;
+/// bulan tanpa baris berarti belum ditandai dibayar.
+class RecurringPayment {
   final int recurringId;
   final Month month;
 
-  /// Nama file gambar bukti (lihat ProofStorage).
-  final String proof;
+  /// Nama file gambar bukti (lihat ProofStorage); null bila tanpa bukti.
+  final String? proof;
 
-  const InstallmentPayment({required this.recurringId, required this.month, required this.proof});
+  const RecurringPayment({required this.recurringId, required this.month, this.proof});
 
   Map<String, Object?> toMap() => {'recurringId': recurringId, 'month': month.key, 'proof': proof};
 
-  factory InstallmentPayment.fromMap(Map<String, Object?> map) => InstallmentPayment(
+  factory RecurringPayment.fromMap(Map<String, Object?> map) => RecurringPayment(
         recurringId: map['recurringId'] as int,
         month: Month.parse(map['month'] as String),
-        proof: map['proof'] as String,
+        proof: map['proof'] as String?,
       );
 }
 

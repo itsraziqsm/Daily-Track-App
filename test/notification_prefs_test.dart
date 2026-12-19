@@ -11,7 +11,7 @@ void main() {
     DatabaseHelper.pathOverride = inMemoryDatabasePath;
   });
 
-  test('bawaan: notifikasi menyala, agenda dan pengeluaran menyala, lainnya mati', () async {
+  test('bawaan: notifikasi menyala, agenda, pengeluaran, dan jatuh tempo menyala, lainnya mati', () async {
     final schedule = ScheduleProvider();
     addTearDown(schedule.dispose);
     await schedule.load();
@@ -22,6 +22,7 @@ void main() {
       NotificationKind.morning: false,
       NotificationKind.night: false,
       NotificationKind.expense: true,
+      NotificationKind.bill: true,
     });
   });
 

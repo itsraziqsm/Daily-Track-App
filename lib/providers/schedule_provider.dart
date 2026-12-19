@@ -228,6 +228,7 @@ class ScheduleProvider extends ChangeNotifier {
     await _notifications.reschedule(
       enabled: notificationsEnabled,
       agenda: notificationKinds[NotificationKind.agenda] ?? true,
+      bills: notificationKinds[NotificationKind.bill] ?? true,
       activities: activities,
       eachActivity: notificationKinds[NotificationKind.each] ?? false,
       morningSummary: notificationKinds[NotificationKind.morning] ?? false,

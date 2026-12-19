@@ -115,6 +115,10 @@ class NotificationSettingsScreen extends StatelessWidget {
             NotificationKind.expense,
             'Sekali sebulan saat pengeluaran mencapai ${(FinanceProvider.spendingAlertShare * 100).round()}% dari pemasukan bulanan',
           ),
+          row(
+            NotificationKind.bill,
+            'Tagihan & cicilan yang belum dibayar · H-2 dan hari H pukul ${FinanceProvider.billReminderHour.toString().padLeft(2, '0')}.00',
+          ),
         ],
       ),
     );

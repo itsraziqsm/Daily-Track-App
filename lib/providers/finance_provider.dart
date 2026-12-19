@@ -74,6 +74,47 @@ class InstallmentSummary {
   const InstallmentSummary({required this.perMonth, required this.remaining});
 }
 
+/// Status jatuh tempo sebuah pengeluaran tetap pada bulan berjalan.
+enum DueState {
+  /// Sudah ditandai dibayar bulan ini.
+  paid,
+
+  /// Jatuh tempo masih lebih dari dua hari lagi.
+  upcoming,
+
+  /// Jatuh tempo besok atau lusa.
+  soon,
+
+  /// Jatuh tempo hari ini.
+  today,
+
+  /// Lewat jatuh tempo dan belum ditandai dibayar.
+  overdue,
+}
+
+class DueInfo {
+  final DueState state;
+
+  /// Tanggal jatuh tempo bulan itu; null bila tidak diatur.
+  final DateTime? date;
+
+  /// Selisih hari dari hari ini ke [date]; negatif bila sudah lewat.
+  final int days;
+
+  const DueInfo(this.state, this.date, this.days);
+
+  /// Perlu perhatian: dekat, hari ini, atau terlambat.
+  bool get urgent => state == DueState.soon || state == DueState.today || state == DueState.overdue;
+
+  String get label => switch (state) {
+        DueState.paid => 'Sudah dibayar',
+        DueState.upcoming => 'Jatuh tempo tgl ${date!.day}',
+        DueState.soon => days == 1 ? 'Jatuh tempo besok' : 'Jatuh tempo lusa',
+        DueState.today => 'Jatuh tempo hari ini',
+        DueState.overdue => 'Terlambat ${-days} hari',
+      };
+}
+
 /// Perkiraan saldo tabungan pada akhir suatu tahun.
 class SavingsProjection {
   final int year;
@@ -112,7 +153,7 @@ class FinanceProvider extends ChangeNotifier {
   List<FinanceEntry> _entries = [];
   List<RecurringExpense> _recurring = [];
   List<Debt> _debts = [];
-  List<InstallmentPayment> _installmentPayments = [];
+  List<RecurringPayment> _payments = [];
   double _opening = 0;
   Month? _openingMonth;
 
@@ -129,13 +170,52 @@ class FinanceProvider extends ChangeNotifier {
     _entries = await _db.financeEntries();
     _recurring = await _db.recurringExpenses();
     _debts = await _db.debts();
-    _installmentPayments = await _db.installmentPayments();
+    _payments = await _db.recurringPayments();
     _opening = double.tryParse(await _db.getSetting(_openingKey) ?? '') ?? 0;
     final m = await _db.getSetting(_openingMonthKey);
     _openingMonth = m == null ? null : Month.parse(m);
     notifyListeners();
     await _checkSpendingAlert();
+    await scheduleBills(billReminders(DateTime.now().toUtc()));
   }
+
+  /// Penjadwal pengingat tagihan; diganti di test.
+  @visibleForTesting
+  Future<void> Function(List<AgendaReminder>) scheduleBills = NotificationService.instance.setBillReminders;
+
+  /// Jam pengingat tagihan menurut zona aplikasi.
+  static const billReminderHour = 9;
+
+  /// Pengingat tagihan yang belum dibayar untuk bulan ini dan bulan depan:
+  /// dua hari sebelum dan pada hari jatuh tempo, pukul [billReminderHour].
+  /// Bulan depan ikut dijadwalkan supaya pengingat tetap muncul walau
+  /// aplikasi tidak dibuka beberapa minggu.
+  List<AgendaReminder> billReminders(DateTime nowUtc) {
+    final out = <AgendaReminder>[];
+    final offset = AppTime.zone.offset;
+    for (final m in [currentMonth, currentMonth.plus(1)]) {
+      for (final r in recurringIn(m)) {
+        final due = r.dueDateIn(m);
+        if (due == null || isPaid(r, m)) continue;
+        for (final before in const [2, 0]) {
+          final day = DateTime(due.year, due.month, due.day - before);
+          final at = DateTime.utc(day.year, day.month, day.day, billReminderHour).subtract(offset);
+          if (!at.isAfter(nowUtc)) continue;
+          final when = before == 0 ? 'hari ini' : 'lusa, ${due.day} ${_monthShort(due)}';
+          out.add(AgendaReminder(
+            title: '${r.installment ? 'Cicilan' : 'Tagihan'}: ${r.title}',
+            body: 'Jatuh tempo $when · ${formatRupiah(r.amount)}',
+            at: at,
+          ));
+        }
+      }
+    }
+    out.sort((a, b) => a.at.compareTo(b.at));
+    return out;
+  }
+
+  static const _months = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+  static String _monthShort(DateTime d) => _months[d.month - 1];
 
   /// Mengingatkan sekali per bulan begitu pengeluaran bulan berjalan
   /// mencapai [spendingAlertShare] dari pemasukannya, bila notifikasi dan
@@ -200,17 +280,27 @@ class FinanceProvider extends ChangeNotifier {
   ///
   /// Cicilan tidak dipecah: nominal dan tenornya berlaku untuk seluruh masa
   /// cicilan.
-  Future<void> saveRecurring(RecurringExpense e) async {
+  ///
+  /// Mengembalikan baris yang berlaku bulan ini (id-nya bisa baru).
+  Future<RecurringExpense> saveRecurring(RecurringExpense e) async {
     final old = e.id == 0 ? null : _recurring.where((r) => r.id == e.id).firstOrNull;
     final now = currentMonth;
     final changed = old != null && !e.installment && (old.amount != e.amount || old.category != e.category);
+    RecurringExpense saved;
     if (old != null && changed && old.from.isBefore(now)) {
       await _db.saveRecurringExpense(old.copyWith(until: now.plus(-1)));
-      await _db.saveRecurringExpense(e.copyWith(id: 0, from: now, clearUntil: true));
+      saved = e.copyWith(id: 0, from: now, clearUntil: true);
+      saved = saved.copyWith(id: await _db.saveRecurringExpense(saved));
+      // Status bayar bulan ini dan sesudahnya ikut pindah ke baris baru.
+      for (final p in _payments.where((p) => p.recurringId == old.id && !p.month.isBefore(now))) {
+        await _db.saveRecurringPayment(RecurringPayment(recurringId: saved.id, month: p.month, proof: p.proof));
+        await _db.deleteRecurringPayment(old.id, p.month);
+      }
     } else {
-      await _db.saveRecurringExpense(e);
+      saved = e.copyWith(id: await _db.saveRecurringExpense(e));
     }
     await load();
+    return saved;
   }
 
   /// Menghentikan pengeluaran tetap mulai bulan ini. Bila baru dimulai bulan
@@ -243,31 +333,63 @@ class FinanceProvider extends ChangeNotifier {
   }
 
   Future<void> _deleteRecurringWithProofs(int id) async {
-    final proofs = [for (final p in _installmentPayments) if (p.recurringId == id) p.proof];
+    final proofs = [for (final p in _payments) if (p.recurringId == id) p.proof];
     await _db.deleteRecurringExpense(id);
     for (final p in proofs) {
       await _proofs.delete(p);
     }
   }
 
-  /// Nama file bukti bayar cicilan terikat [e] pada bulan [m]; null bila
-  /// belum ada.
-  String? installmentProof(RecurringExpense e, Month m) =>
-      _installmentPayments.where((p) => p.recurringId == e.id && p.month == m).firstOrNull?.proof;
+  RecurringPayment? paymentOf(RecurringExpense e, Month m) =>
+      _payments.where((p) => p.recurringId == e.id && p.month == m).firstOrNull;
 
-  /// Menyimpan, mengganti, atau menghapus bukti bayar cicilan terikat [e]
-  /// untuk bulan [m].
-  Future<void> setInstallmentProof(RecurringExpense e, Month m, ProofEdit proof) async {
-    if (proof.isKeep) return;
-    final old = installmentProof(e, m);
-    if (proof.bytes != null) {
-      final name = await _proofs.save(proof.bytes!);
-      await _db.saveInstallmentPayment(InstallmentPayment(recurringId: e.id, month: m, proof: name));
+  /// [e] sudah ditandai dibayar untuk bulan [m].
+  bool isPaid(RecurringExpense e, Month m) => paymentOf(e, m) != null;
+
+  /// Nama file bukti bayar [e] pada bulan [m]; null bila belum ada.
+  String? paymentProof(RecurringExpense e, Month m) => paymentOf(e, m)?.proof;
+
+  /// Menandai [e] sudah atau belum dibayar untuk bulan [m]. Buktinya
+  /// dipertahankan, diganti, atau dihapus menurut [proof]; menandai belum
+  /// dibayar selalu menghapus buktinya.
+  Future<void> setPaid(RecurringExpense e, Month m, {required bool paid, ProofEdit proof = const ProofEdit.keep()}) async {
+    final old = paymentProof(e, m);
+    String? name;
+    if (paid) {
+      name = proof.isKeep ? old : (proof.bytes == null ? null : await _proofs.save(proof.bytes!));
+      await _db.saveRecurringPayment(RecurringPayment(recurringId: e.id, month: m, proof: name));
     } else {
-      await _db.deleteInstallmentPayment(e.id, m);
+      await _db.deleteRecurringPayment(e.id, m);
     }
-    await _proofs.delete(old);
+    if (old != name) await _proofs.delete(old);
     await load();
+  }
+
+  /// Status jatuh tempo [e] pada bulan berjalan; null bila belum dibayar dan
+  /// tanpa tanggal jatuh tempo.
+  DueInfo? dueInfo(RecurringExpense e) {
+    final m = currentMonth;
+    final date = e.dueDateIn(m);
+    final t = today;
+    // Dihitung dalam UTC supaya pergantian DST perangkat tidak menggeser hari.
+    final days = date == null ? 0 : DateTime.utc(date.year, date.month, date.day).difference(DateTime.utc(t.year, t.month, t.day)).inDays;
+    if (isPaid(e, m)) return DueInfo(DueState.paid, date, days);
+    if (date == null) return null;
+    if (days < 0) return DueInfo(DueState.overdue, date, days);
+    if (days == 0) return DueInfo(DueState.today, date, days);
+    if (days <= 2) return DueInfo(DueState.soon, date, days);
+    return DueInfo(DueState.upcoming, date, days);
+  }
+
+  /// Pengeluaran tetap dan cicilan bulan ini yang jatuh temponya dekat,
+  /// hari ini, atau sudah lewat dan belum dibayar; paling mendesak dulu.
+  List<(RecurringExpense, DueInfo)> get urgentBills {
+    final out = [
+      for (final r in activeRecurring)
+        if (dueInfo(r) case final info? when info.urgent) (r, info),
+    ];
+    out.sort((a, b) => a.$2.days.compareTo(b.$2.days));
+    return out;
   }
 
   Future<Debt> saveDebt(Debt debt) async {

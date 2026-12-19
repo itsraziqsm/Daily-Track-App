@@ -153,26 +153,32 @@ void main() {
       final motor = finance.recurring.single;
       final sep = finance.currentMonth;
 
-      await finance.setInstallmentProof(motor, sep, ProofEdit.replace(proofA));
-      final name = finance.installmentProof(motor, sep);
+      await finance.setPaid(motor, sep, paid: true, proof: ProofEdit.replace(proofA));
+      final name = finance.paymentProof(motor, sep);
       expect(name, isNotNull);
-      expect(finance.installmentProof(motor, sep.plus(-1)), isNull, reason: 'bulan lain tidak ikut');
+      expect(finance.paymentProof(motor, sep.plus(-1)), isNull, reason: 'bulan lain tidak ikut');
 
-      await finance.setInstallmentProof(motor, sep, ProofEdit.replace(proofB));
-      expect(finance.installmentProof(motor, sep), isNot(name));
+      await finance.setPaid(motor, sep, paid: true, proof: ProofEdit.replace(proofB));
+      expect(finance.paymentProof(motor, sep), isNot(name));
       expect(files(), hasLength(1));
 
-      await finance.setInstallmentProof(motor, sep, const ProofEdit.remove());
-      expect(finance.installmentProof(motor, sep), isNull);
+      await finance.setPaid(motor, sep, paid: true, proof: const ProofEdit.remove());
+      expect(finance.paymentProof(motor, sep), isNull);
+      expect(finance.isPaid(motor, sep), isTrue, reason: 'buktinya hilang, tanda dibayar tetap');
       expect(files(), isEmpty);
 
-      await finance.setInstallmentProof(motor, sep, ProofEdit.replace(proofA));
+      await finance.setPaid(motor, sep, paid: true, proof: ProofEdit.replace(proofB));
+      await finance.setPaid(motor, sep, paid: false);
+      expect(finance.isPaid(motor, sep), isFalse);
+      expect(files(), isEmpty, reason: 'mencabut tanda dibayar menghapus buktinya');
+
+      await finance.setPaid(motor, sep, paid: true, proof: ProofEdit.replace(proofA));
       await finance.deleteRecurring(motor);
       expect(files(), isEmpty, reason: 'menghapus cicilan ikut menghapus buktinya');
-      expect(await DatabaseHelper.instance.installmentPayments(), isEmpty);
+      expect(await DatabaseHelper.instance.recurringPayments(), isEmpty);
     });
 
-    test('migrasi v9 → v10 menambah kolom bukti tanpa mengubah data', () async {
+    test('migrasi v9 → v11 menambah kolom bukti tanpa mengubah data', () async {
       final tmp = await Directory.systemTemp.createTemp('grou_mig10');
       final path = '${tmp.path}/v9.db';
       final old = await databaseFactory.openDatabase(path, options: OpenDatabaseOptions(
@@ -190,7 +196,7 @@ void main() {
       final entry = (await DatabaseHelper.instance.financeEntries()).single;
       expect(entry.amount, 50000);
       expect(entry.proof, isNull);
-      expect(await DatabaseHelper.instance.installmentPayments(), isEmpty);
+      expect(await DatabaseHelper.instance.recurringPayments(), isEmpty);
       DatabaseHelper.pathOverride = inMemoryDatabasePath;
       await DatabaseHelper.instance.resetForTest();
       await tmp.delete(recursive: true);

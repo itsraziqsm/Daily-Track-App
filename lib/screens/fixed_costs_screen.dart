@@ -12,6 +12,7 @@ import '../widgets/finance_sheets.dart';
 import '../widgets/proof_field.dart';
 import '../widgets/section_parts.dart';
 import '../widgets/segmented_switch.dart';
+import '../widgets/sheet_parts.dart';
 
 /// Pengeluaran tetap dan cicilan bulan [month], dibuka dengan mengetuk kartu
 /// dompet di tab Keuangan. Bulan yang sudah lewat hanya bisa dilihat.
@@ -102,12 +103,20 @@ class _FixedCostsScreenState extends State<FixedCostsScreen> {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       for (final r in fixed)
-                        FinanceRow(
-                          leading: r.category,
-                          title: r.title,
-                          amount: formatRupiah(r.amount),
-                          onTap: isCurrent ? () => showRecurringSheet(context, expense: r) : null,
-                        ),
+                        Builder(builder: (context) {
+                          final status = _status(finance, r, month, isCurrent);
+                          final paid = finance.isPaid(r, month);
+                          return FinanceRow(
+                            leading: r.category,
+                            title: r.title,
+                            subtitle: status?.$1,
+                            subtitleColor: status == null ? null : dueColor(c, paid, status.$2),
+                            amount: formatRupiah(r.amount),
+                            proof: finance.paymentProof(r, month),
+                            trailing: PaidCheck(paid: paid, onTap: isCurrent ? () => _togglePaid(context, finance, r) : null),
+                            onTap: isCurrent ? () => showRecurringSheet(context, expense: r) : null,
+                          );
+                        }),
                       if (isCurrent)
                         FinanceAddRow(label: 'Tambah pengeluaran tetap', onTap: () => showRecurringSheet(context))
                       else if (fixed.isEmpty)
@@ -121,7 +130,10 @@ class _FixedCostsScreenState extends State<FixedCostsScreen> {
                         _InstallmentCard.bound(
                           expense: r,
                           month: month,
-                          proof: finance.installmentProof(r, month),
+                          proof: finance.paymentProof(r, month),
+                          status: _status(finance, r, month, isCurrent),
+                          paidThisMonth: finance.isPaid(r, month),
+                          onTogglePaid: isCurrent && !r.from.isAfter(month) ? () => _togglePaid(context, finance, r) : null,
                           onTap: isCurrent ? () => showInstallmentSheet(context, installment: r) : null,
                         ),
                       for (final d in debts)
@@ -143,6 +155,31 @@ class _FixedCostsScreenState extends State<FixedCostsScreen> {
       ),
     );
   }
+}
+
+/// Label status bayar/jatuh tempo dan apakah perlu perhatian. Bulan yang
+/// sudah lewat hanya menampilkan "Sudah dibayar".
+(String, bool)? _status(FinanceProvider finance, RecurringExpense r, Month month, bool isCurrent) {
+  if (!isCurrent) return finance.isPaid(r, month) ? ('Sudah dibayar', false) : null;
+  final info = finance.dueInfo(r);
+  return info == null ? null : (info.label, info.urgent);
+}
+
+/// Centang cepat "sudah dibayar bulan ini". Mencabut centang yang punya
+/// bukti meminta konfirmasi karena buktinya ikut terhapus.
+Future<void> _togglePaid(BuildContext context, FinanceProvider finance, RecurringExpense r) async {
+  final m = finance.currentMonth;
+  final paid = finance.isPaid(r, m);
+  if (paid && finance.paymentProof(r, m) != null) {
+    final choice = await showConfirmDialog(
+      context,
+      title: 'Batalkan tanda dibayar?',
+      message: 'Gambar bukti bayar "${r.title}" bulan ini ikut terhapus.',
+      actions: const {'undo': 'Batalkan tanda'},
+    );
+    if (choice == null) return;
+  }
+  await finance.setPaid(r, m, paid: !paid);
 }
 
 /// Total tab yang aktif, tepat di bawah saklar.
@@ -195,6 +232,14 @@ class _InstallmentCard extends StatelessWidget {
 
   /// Bukti bayar bulan ini (cicilan terikat).
   final String? proof;
+
+  /// Status jatuh tempo (label, perlu perhatian); null bila tidak ada.
+  final (String, bool)? status;
+  final bool paid;
+
+  /// Centang "sudah dibayar"; null bila tidak bisa (utang, bulan lewat).
+  final VoidCallback? onTogglePaid;
+  final bool showPaidCheck;
   final VoidCallback? onTap;
 
   const _InstallmentCard({
@@ -207,10 +252,22 @@ class _InstallmentCard extends StatelessWidget {
     this.done = false,
     this.payable = false,
     this.proof,
+    this.status,
+    this.paid = false,
+    this.onTogglePaid,
+    this.showPaidCheck = false,
     this.onTap,
   });
 
-  factory _InstallmentCard.bound({required RecurringExpense expense, required Month month, String? proof, VoidCallback? onTap}) {
+  factory _InstallmentCard.bound({
+    required RecurringExpense expense,
+    required Month month,
+    String? proof,
+    (String, bool)? status,
+    bool paidThisMonth = false,
+    VoidCallback? onTogglePaid,
+    VoidCallback? onTap,
+  }) {
     final tenor = expense.tenor;
     final paid = expense.paidMonthsBy(month);
     final last = expense.until;
@@ -224,6 +281,10 @@ class _InstallmentCard extends StatelessWidget {
         detail: 'Bulan ke-$paid · tanpa tenor',
         trailingDetail: onTap == null ? null : 'Isi tenor',
         proof: proof,
+        status: status,
+        paid: paidThisMonth,
+        onTogglePaid: onTogglePaid,
+        showPaidCheck: true,
         onTap: onTap,
       );
     }
@@ -238,6 +299,10 @@ class _InstallmentCard extends StatelessWidget {
       trailingDetail: done ? null : 'sampai $lastLabel',
       done: done,
       proof: proof,
+      status: status,
+      paid: paidThisMonth,
+      onTogglePaid: onTogglePaid,
+      showPaidCheck: true,
       onTap: onTap,
     );
   }
@@ -301,6 +366,10 @@ class _InstallmentCard extends StatelessWidget {
                     child: Text('Bayar', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: c.onOrange)),
                   ),
                 ],
+                if (showPaidCheck) ...[
+                  const SizedBox(width: 10),
+                  PaidCheck(paid: paid, onTap: onTogglePaid),
+                ],
               ],
             ),
             if (progress != null) ...[
@@ -325,6 +394,16 @@ class _InstallmentCard extends StatelessWidget {
                   Text(trailingDetail!, style: TextStyle(fontFamily: AppFonts.subtitle, fontSize: 11, fontWeight: FontWeight.w600, color: c.inkMuted2)),
               ],
             ),
+            if (status case (final label, final urgent)) ...[
+              const SizedBox(height: 4),
+              Row(
+                children: [
+                  Icon(paid ? LucideIcons.circleCheck : LucideIcons.calendarClock, size: 13, color: dueColor(c, paid, urgent)),
+                  const SizedBox(width: 5),
+                  Text(label, style: TextStyle(fontFamily: AppFonts.subtitle, fontSize: 11, fontWeight: FontWeight.w800, color: dueColor(c, paid, urgent))),
+                ],
+              ),
+            ],
           ],
         ),
       ),

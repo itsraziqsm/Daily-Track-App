@@ -19,7 +19,7 @@ class AgendaReminder {
 }
 
 /// Notifikasi lokal terjadwal: pengingat tiap kegiatan, ringkasan pagi,
-/// ringkasan malam, dan pengingat agenda.
+/// ringkasan malam, pengingat agenda, dan pengingat jatuh tempo tagihan.
 ///
 /// Penjadwalan dilakukan dalam UTC. Jam jadwal dihitung pada zona waktu pilihan
 /// pengguna lalu dikonversi ke instan UTC, sehingga pengingat tetap jatuh pada
@@ -49,6 +49,7 @@ class NotificationService {
   static const _morningId = 10;
   static const _nightId = 11;
   static const _agendaIdBase = 100000;
+  static const _billIdBase = 200000;
   static const _spendingAlertId = 20;
 
   /// Alarm presis dipakai selama sistem mengizinkan. Pengingat "10 menit
@@ -126,7 +127,9 @@ class NotificationService {
   /// [reschedule].
   bool _enabled = true;
   bool _agendaEnabled = true;
+  bool _billsEnabled = true;
   List<AgendaReminder> _agendaReminders = const [];
+  List<AgendaReminder> _billReminders = const [];
   Future<void> _pending = Future.value();
 
   /// Uri nada dering pilihan; null berarti nada bawaan perangkat.
@@ -174,6 +177,7 @@ class NotificationService {
   Future<void> reschedule({
     required bool enabled,
     required bool agenda,
+    bool bills = true,
     required List<Activity> activities,
     required bool eachActivity,
     required bool morningSummary,
@@ -182,6 +186,7 @@ class NotificationService {
   }) {
     _enabled = enabled;
     _agendaEnabled = agenda;
+    _billsEnabled = bills;
     _activityConfig = _ActivityReminders(activities, eachActivity, morningSummary, nightSummary, minutesBefore);
     return _rescheduleAll();
   }
@@ -190,6 +195,13 @@ class NotificationService {
   /// selesainya, atau zona waktu berubah.
   Future<void> setAgendaReminders(List<AgendaReminder> reminders) {
     _agendaReminders = reminders;
+    return _rescheduleAll();
+  }
+
+  /// Mengganti seluruh pengingat jatuh tempo tagihan. Dipanggil setiap kali
+  /// data keuangan dimuat ulang.
+  Future<void> setBillReminders(List<AgendaReminder> reminders) {
+    _billReminders = reminders;
     return _rescheduleAll();
   }
 
@@ -216,6 +228,17 @@ class NotificationService {
       if (!r.at.isAfter(nowUtc)) continue;
       await _schedule(
         id: _agendaIdBase + i,
+        title: r.title,
+        body: r.body,
+        at: tz.TZDateTime.from(r.at, tz.UTC),
+        repeatDaily: false,
+      );
+    }
+
+    for (final (i, r) in _billsEnabled ? _billReminders.indexed : const <(int, AgendaReminder)>[]) {
+      if (!r.at.isAfter(nowUtc)) continue;
+      await _schedule(
+        id: _billIdBase + i,
         title: r.title,
         body: r.body,
         at: tz.TZDateTime.from(r.at, tz.UTC),

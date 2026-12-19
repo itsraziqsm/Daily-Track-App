@@ -6,6 +6,7 @@ import '../data/seed_activities.dart';
 import '../models/activity.dart';
 import '../models/agenda_item.dart';
 import '../models/daily_log.dart';
+import '../models/day_override.dart';
 import '../models/finance.dart';
 import '../models/target.dart';
 import '../models/template.dart';
@@ -43,7 +44,7 @@ class DatabaseHelper {
     final path = pathOverride ?? join(await getDatabasesPath(), 'jadwal_harian.db');
     return openDatabase(
       path,
-      version: 10,
+      version: 11,
       onCreate: (db, version) async {
         await db.execute(_createLogs);
         await db.execute(_createSettings);
@@ -55,6 +56,7 @@ class DatabaseHelper {
         await db.execute(_createTargets);
         await db.execute(_createTargetEntries);
         await _createFinanceTables(db);
+        await db.execute(_createDayOverrides);
         await _seedDefaultTemplate(db);
       },
       onUpgrade: (db, oldVersion, newVersion) async {
@@ -105,6 +107,19 @@ class DatabaseHelper {
           await _addColumnIfMissing(db, 'finance_entries', 'proof', 'TEXT');
           await db.execute(_createInstallmentPayments);
         }
+        // v11: jatuh tempo, status bayar untuk semua pengeluaran tetap
+        // (menggantikan installment_payments), dan hari libur/pengecualian.
+        if (oldVersion >= 6 && oldVersion < 11) {
+          await _addColumnIfMissing(db, 'recurring_expenses', 'dueDay', 'INTEGER');
+          await db.execute(_createRecurringPayments);
+          final old = await db.rawQuery("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'installment_payments'");
+          if (old.isNotEmpty) {
+            // Bukti bayar cicilan lama berarti bulan itu sudah dibayar.
+            await db.execute('INSERT OR IGNORE INTO recurring_payments (recurringId, month, proof) SELECT recurringId, month, proof FROM installment_payments');
+            await db.execute('DROP TABLE installment_payments');
+          }
+        }
+        if (oldVersion < 11) await db.execute(_createDayOverrides);
       },
     );
   }
@@ -236,19 +251,40 @@ class DatabaseHelper {
         amount REAL NOT NULL,
         fromMonth TEXT NOT NULL,
         untilMonth TEXT,
-        installment INTEGER NOT NULL DEFAULT 0
+        installment INTEGER NOT NULL DEFAULT 0,
+        dueDay INTEGER
       )
     ''');
     await db.execute(_createDebts);
-    await db.execute(_createInstallmentPayments);
+    await db.execute(_createRecurringPayments);
   }
 
+  /// Hanya untuk migrasi v10; isinya dipindah ke recurring_payments di v11.
   static const _createInstallmentPayments = '''
     CREATE TABLE IF NOT EXISTS installment_payments (
       recurringId INTEGER NOT NULL,
       month TEXT NOT NULL,
       proof TEXT NOT NULL,
       PRIMARY KEY (recurringId, month)
+    )
+  ''';
+
+  static const _createRecurringPayments = '''
+    CREATE TABLE IF NOT EXISTS recurring_payments (
+      recurringId INTEGER NOT NULL,
+      month TEXT NOT NULL,
+      proof TEXT,
+      PRIMARY KEY (recurringId, month)
+    )
+  ''';
+
+  /// Pengecualian per tanggal: libur, atau memakai template lain.
+  static const _createDayOverrides = '''
+    CREATE TABLE IF NOT EXISTS day_overrides (
+      date TEXT PRIMARY KEY,
+      kind TEXT NOT NULL,
+      templateId INTEGER,
+      note TEXT
     )
   ''';
 
@@ -387,6 +423,33 @@ class DatabaseHelper {
     );
     await db.delete('template_activities', where: 'templateId = ?', whereArgs: [templateId]);
     await db.delete('templates', where: 'id = ?', whereArgs: [templateId]);
+    // Tanggal yang memakai template ini kembali ke template harinya.
+    await db.delete('day_overrides', where: "kind = 'template' AND templateId = ?", whereArgs: [templateId]);
+  }
+
+  // ---- Hari libur & pengecualian ----
+
+  Future<List<DayOverride>> dayOverrides() async {
+    final db = await database;
+    final rows = await db.query('day_overrides', orderBy: 'date');
+    return rows.map(DayOverride.fromMap).toList();
+  }
+
+  /// Menyimpan pengecualian untuk beberapa tanggal sekaligus; menimpa yang
+  /// sudah ada di tanggal yang sama.
+  Future<void> saveDayOverrides(List<DayOverride> overrides) async {
+    final db = await database;
+    final batch = db.batch();
+    for (final o in overrides) {
+      batch.insert('day_overrides', o.toMap(), conflictAlgorithm: ConflictAlgorithm.replace);
+    }
+    await batch.commit(noResult: true);
+  }
+
+  Future<void> deleteDayOverrides(List<String> dates) async {
+    if (dates.isEmpty) return;
+    final db = await database;
+    await db.delete('day_overrides', where: 'date IN (${List.filled(dates.length, '?').join(', ')})', whereArgs: dates);
   }
 
   // ---- Catatan harian ----
@@ -577,25 +640,25 @@ class DatabaseHelper {
   Future<void> deleteRecurringExpense(int id) async {
     final db = await database;
     await db.transaction((txn) async {
-      await txn.delete('installment_payments', where: 'recurringId = ?', whereArgs: [id]);
+      await txn.delete('recurring_payments', where: 'recurringId = ?', whereArgs: [id]);
       await txn.delete('recurring_expenses', where: 'id = ?', whereArgs: [id]);
     });
   }
 
-  Future<List<InstallmentPayment>> installmentPayments() async {
+  Future<List<RecurringPayment>> recurringPayments() async {
     final db = await database;
-    final rows = await db.query('installment_payments', orderBy: 'month');
-    return rows.map(InstallmentPayment.fromMap).toList();
+    final rows = await db.query('recurring_payments', orderBy: 'month');
+    return rows.map(RecurringPayment.fromMap).toList();
   }
 
-  Future<void> saveInstallmentPayment(InstallmentPayment payment) async {
+  Future<void> saveRecurringPayment(RecurringPayment payment) async {
     final db = await database;
-    await db.insert('installment_payments', payment.toMap(), conflictAlgorithm: ConflictAlgorithm.replace);
+    await db.insert('recurring_payments', payment.toMap(), conflictAlgorithm: ConflictAlgorithm.replace);
   }
 
-  Future<void> deleteInstallmentPayment(int recurringId, Month month) async {
+  Future<void> deleteRecurringPayment(int recurringId, Month month) async {
     final db = await database;
-    await db.delete('installment_payments', where: 'recurringId = ? AND month = ?', whereArgs: [recurringId, month.key]);
+    await db.delete('recurring_payments', where: 'recurringId = ? AND month = ?', whereArgs: [recurringId, month.key]);
   }
 
   Future<List<Debt>> debts() async {

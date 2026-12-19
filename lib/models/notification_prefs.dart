@@ -1,6 +1,6 @@
 /// Jenis notifikasi yang bisa dinyalakan satu per satu, di bawah sakelar
 /// utama [NotificationPrefs.enabled].
-enum NotificationKind { each, agenda, morning, night, expense }
+enum NotificationKind { each, agenda, morning, night, expense, bill }
 
 extension NotificationKindInfo on NotificationKind {
   String get label => switch (this) {
@@ -9,13 +9,15 @@ extension NotificationKindInfo on NotificationKind {
         NotificationKind.morning => 'Ringkasan pagi',
         NotificationKind.night => 'Ringkasan malam',
         NotificationKind.expense => 'Pengingat pengeluaran',
+        NotificationKind.bill => 'Pengingat jatuh tempo',
       };
 
   /// Nilai bawaan bila belum pernah diatur. Agenda dan pengeluaran menyala:
   /// pengingat agenda sudah diatur per agenda, dan pengingat pengeluaran
-  /// hanya muncul sekali sebulan.
+  /// hanya muncul sekali sebulan. Jatuh tempo hanya untuk tagihan yang
+  /// tanggalnya diisi.
   bool get defaultOn => switch (this) {
-        NotificationKind.agenda || NotificationKind.expense => true,
+        NotificationKind.agenda || NotificationKind.expense || NotificationKind.bill => true,
         _ => false,
       };
 }

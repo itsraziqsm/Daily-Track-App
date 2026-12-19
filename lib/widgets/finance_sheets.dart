@@ -13,6 +13,7 @@ import '../utils/rupiah_input.dart';
 import 'proof_field.dart';
 import 'segmented_switch.dart';
 import 'sheet_parts.dart';
+import 'toggle_row.dart';
 
 Future<void> _show(BuildContext context, Widget sheet) => showModalBottomSheet<void>(
       context: context,
@@ -51,6 +52,142 @@ String _initial(double? v) => v == null || v == 0 ? '' : formatNumber(v);
 
 /// Label tombol simpan yang mati karena bukti belum siap; null bila siap.
 String? _proofHint(ProofController p) => p.busy ? 'Memproses gambar…' : (p.ready ? null : 'Tambahkan gambar bukti');
+
+/// Kotak tanggal jatuh tempo bulanan; null berarti tidak diatur.
+class _DueDayField extends StatelessWidget {
+  final int? value;
+  final ValueChanged<int?> onChanged;
+  const _DueDayField({required this.value, required this.onChanged});
+
+  Future<void> _pick(BuildContext context) async {
+    final c = AppColors.of(context);
+    // 0 berarti "tanpa jatuh tempo"; null berarti dibatalkan.
+    final picked = await showDialog<int>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text('Tanggal jatuh tempo', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: c.ink)),
+        content: SizedBox(
+          width: 300,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              GridView.count(
+                crossAxisCount: 7,
+                shrinkWrap: true,
+                mainAxisSpacing: 6,
+                crossAxisSpacing: 6,
+                physics: const NeverScrollableScrollPhysics(),
+                children: [
+                  for (var d = 1; d <= 31; d++)
+                    InkWell(
+                      key: ValueKey('due-$d'),
+                      borderRadius: BorderRadius.circular(99),
+                      onTap: () => Navigator.of(context).pop(d),
+                      child: Container(
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: d == value ? c.orange : null,
+                          border: Border.all(color: d == value ? c.orange : c.lineSoft),
+                        ),
+                        child: Text('$d', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: d == value ? c.onOrange : c.ink)),
+                      ),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              Text(
+                'Bulan yang lebih pendek memakai tanggal terakhirnya.',
+                style: TextStyle(fontFamily: AppFonts.subtitle, fontSize: 11, fontWeight: FontWeight.w600, color: c.inkMuted2),
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          if (value != null)
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(0),
+              child: Text('Tanpa jatuh tempo', style: TextStyle(color: c.warningInk, fontWeight: FontWeight.w700)),
+            ),
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: Text('Batal', style: TextStyle(color: c.inkMuted, fontWeight: FontWeight.w700)),
+          ),
+        ],
+      ),
+    );
+    if (picked != null) onChanged(picked == 0 ? null : picked);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return SheetFieldBox(
+      label: 'Jatuh tempo · pengingat H-2 dan hari H',
+      value: value == null ? 'Tidak diatur' : 'Tiap tanggal $value',
+      onTap: () => _pick(context),
+    );
+  }
+}
+
+/// "Sudah dibayar bulan ini", dengan bukti opsional saat menyala.
+class _PaidSection extends StatelessWidget {
+  final Month month;
+  final bool paid;
+  final VoidCallback onToggle;
+  final ProofController proof;
+  const _PaidSection({required this.month, required this.paid, required this.onToggle, required this.proof});
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        ToggleRow(
+          label: 'Sudah dibayar ${DateFormat('MMMM', 'id_ID').format(month.start)}',
+          sub: 'Pengingat jatuh tempo bulan ini berhenti',
+          value: paid,
+          onTap: onToggle,
+        ),
+        AnimatedSize(
+          duration: const Duration(milliseconds: 200),
+          curve: Curves.easeOutCubic,
+          alignment: Alignment.topCenter,
+          child: paid
+              ? Padding(
+                  padding: const EdgeInsets.only(top: 10),
+                  child: ProofField(controller: proof, sub: 'Struk atau bukti transfer bulan ini'),
+                )
+              : const SizedBox(width: double.infinity),
+        ),
+      ],
+    );
+  }
+}
+
+/// Status bayar bulan berjalan di sheet pengeluaran tetap dan cicilan.
+class _PaidState {
+  final RecurringExpense expense;
+  final bool initiallyPaid;
+  bool paid;
+  final ProofController proof;
+
+  _PaidState(FinanceProvider finance, this.expense, VoidCallback onChange)
+      : initiallyPaid = finance.isPaid(expense, finance.currentMonth),
+        paid = finance.isPaid(expense, finance.currentMonth),
+        proof = ProofController(existing: finance.paymentProof(expense, finance.currentMonth))..addListener(onChange);
+
+  bool get ready => !paid || proof.ready;
+
+  /// Menyimpan status bayar untuk [saved] (baris yang berlaku bulan ini).
+  Future<void> save(FinanceProvider finance, RecurringExpense saved) async {
+    final edit = paid ? proof.edit : const ProofEdit.keep();
+    if (paid == initiallyPaid && edit.isKeep && saved.id == expense.id) return;
+    await finance.setPaid(saved, finance.currentMonth, paid: paid, proof: edit);
+  }
+
+  void dispose() => proof.dispose();
+}
 
 /// Mencatat atau menyunting pengeluaran tidak tetap / pemasukan lain.
 Future<void> showFinanceEntrySheet(BuildContext context, {required FinanceEntryKind kind, required DateTime date, FinanceEntry? entry}) =>
@@ -186,20 +323,39 @@ class _RecurringSheetState extends State<_RecurringSheet> {
   late final _title = TextEditingController(text: widget.expense?.title ?? '');
   late final _amount = TextEditingController(text: _initial(widget.expense?.amount));
   late String _category = widget.expense?.category ?? 'Tempat tinggal';
+  late int? _dueDay = widget.expense?.dueDay;
 
-  bool get _valid => _title.text.trim().isNotEmpty && (parseRupiah(_amount.text) ?? 0) > 0;
+  /// Status bayar bulan ini; hanya untuk pengeluaran yang sudah tersimpan.
+  _PaidState? _paid;
+
+  @override
+  void initState() {
+    super.initState();
+    final e = widget.expense;
+    if (e != null) _paid = _PaidState(context.read<FinanceProvider>(), e, () => setState(() {}));
+  }
+
+  bool get _valid => _title.text.trim().isNotEmpty && (parseRupiah(_amount.text) ?? 0) > 0 && (_paid?.ready ?? true);
 
   @override
   void dispose() {
     _title.dispose();
     _amount.dispose();
+    _paid?.dispose();
     super.dispose();
   }
 
   Future<void> _save() async {
     final finance = context.read<FinanceProvider>();
     final base = widget.expense ?? RecurringExpense(title: '', category: _category, amount: 0, from: finance.currentMonth);
-    await finance.saveRecurring(base.copyWith(title: _title.text.trim(), amount: parseRupiah(_amount.text), category: _category));
+    final saved = await finance.saveRecurring(base.copyWith(
+      title: _title.text.trim(),
+      amount: parseRupiah(_amount.text),
+      category: _category,
+      dueDay: _dueDay,
+      clearDueDay: _dueDay == null,
+    ));
+    await _paid?.save(finance, saved);
     if (mounted) Navigator.of(context).pop();
   }
 
@@ -248,8 +404,24 @@ class _RecurringSheetState extends State<_RecurringSheet> {
             for (final cat in ExpenseCategories.all) SheetChip(label: cat, selected: _category == cat, onTap: () => setState(() => _category = cat)),
           ],
         ),
+        const SizedBox(height: 16),
+        const SheetLabel('JATUH TEMPO'),
+        _DueDayField(value: _dueDay, onChanged: (d) => setState(() => _dueDay = d)),
+        if (_paid != null) ...[
+          const SizedBox(height: 16),
+          _PaidSection(
+            month: context.read<FinanceProvider>().currentMonth,
+            paid: _paid!.paid,
+            onToggle: () => setState(() => _paid!.paid = !_paid!.paid),
+            proof: _paid!.proof,
+          ),
+        ],
         const SizedBox(height: 20),
-        SheetPrimaryButton(label: 'Simpan', disabledLabel: 'Isi nama dan jumlahnya', onTap: _valid ? _save : null),
+        SheetPrimaryButton(
+          label: 'Simpan',
+          disabledLabel: (_paid != null && _paid!.paid ? _proofHint(_paid!.proof) : null) ?? 'Isi nama dan jumlahnya',
+          onTap: _valid ? _save : null,
+        ),
         if (!isNew) ...[
           const SizedBox(height: 10),
           SheetSecondaryButton(label: 'Hentikan mulai bulan ini', destructive: true, onTap: _stop),
@@ -284,10 +456,11 @@ class _InstallmentSheetState extends State<_InstallmentSheet> {
   late final _total = TextEditingController(text: _initial(widget.debt?.total));
   late final _tenor = TextEditingController(text: widget.installment?.tenor?.toString() ?? '');
   late Month _from;
+  late int? _dueDay = widget.installment?.dueDay;
 
-  /// Bukti bayar cicilan terikat bulan ini; null bila cicilannya baru atau
+  /// Status bayar cicilan terikat bulan ini; null bila cicilannya baru atau
   /// belum mulai.
-  ProofController? _proof;
+  _PaidState? _paid;
 
   @override
   void initState() {
@@ -296,16 +469,13 @@ class _InstallmentSheetState extends State<_InstallmentSheet> {
     _from = widget.installment?.from ?? finance.currentMonth;
     final e = widget.installment;
     if (e != null && !e.from.isAfter(finance.currentMonth)) {
-      _proof = ProofController(existing: finance.installmentProof(e, finance.currentMonth))..addListener(_refresh);
+      _paid = _PaidState(finance, e, () => setState(() {}));
     }
   }
 
-  void _refresh() => setState(() {});
-
-  /// Menyimpan perubahan bukti bayar bulan ini.
-  Future<void> _saveProof(FinanceProvider finance) async {
-    final p = _proof;
-    if (p != null) await finance.setInstallmentProof(widget.installment!, finance.currentMonth, p.edit);
+  /// Menyimpan status bayar bulan ini.
+  Future<void> _savePaid(FinanceProvider finance, RecurringExpense saved) async {
+    await _paid?.save(finance, saved);
   }
 
   bool get _isNew => widget.installment == null && widget.debt == null;
@@ -316,7 +486,7 @@ class _InstallmentSheetState extends State<_InstallmentSheet> {
 
   bool get _valid {
     if (_title.text.trim().isEmpty) return false;
-    if (_proof != null && !_proof!.ready) return false;
+    if (_paid != null && !_paid!.ready) return false;
     return _bound ? (parseRupiah(_amount.text) ?? 0) > 0 : (parseRupiah(_total.text) ?? 0) > 0;
   }
 
@@ -326,7 +496,7 @@ class _InstallmentSheetState extends State<_InstallmentSheet> {
     _amount.dispose();
     _total.dispose();
     _tenor.dispose();
-    _proof?.dispose();
+    _paid?.dispose();
     super.dispose();
   }
 
@@ -335,7 +505,7 @@ class _InstallmentSheetState extends State<_InstallmentSheet> {
     final title = _title.text.trim();
     if (_bound) {
       final tenor = _tenorValue;
-      await finance.saveRecurring(RecurringExpense(
+      final saved = await finance.saveRecurring(RecurringExpense(
         id: widget.installment?.id ?? 0,
         title: title,
         category: widget.installment?.category ?? 'Cicilan & utang',
@@ -343,8 +513,9 @@ class _InstallmentSheetState extends State<_InstallmentSheet> {
         from: _from,
         until: tenor == null ? null : _from.plus(tenor - 1),
         installment: true,
+        dueDay: _dueDay,
       ));
-      await _saveProof(finance);
+      await _savePaid(finance, saved);
     } else {
       final total = parseRupiah(_total.text)!;
       final d = widget.debt;
@@ -356,17 +527,17 @@ class _InstallmentSheetState extends State<_InstallmentSheet> {
   Future<void> _markPaid() async {
     // Bukti dinyalakan tapi gambarnya belum ada: tombol simpan sudah memberi
     // tahu, jadi di sini cukup tidak melakukan apa-apa.
-    if (_proof?.ready == false) return;
+    if (_paid?.ready == false) return;
     final finance = context.read<FinanceProvider>();
     final e = widget.installment!;
     final choice = await showConfirmDialog(
       context,
-      title: 'Tandai lunas?',
+      title: 'Lunasi dan akhiri?',
       message: '"${e.title}" dihitung sampai bulan ini saja, lalu berhenti.',
-      actions: const {'paid': 'Tandai lunas'},
+      actions: const {'paid': 'Lunasi'},
     );
     if (choice == null) return;
-    await _saveProof(finance);
+    await _savePaid(finance, e);
     await finance.markInstallmentPaid(e);
     if (mounted) Navigator.of(context).pop();
   }
@@ -498,10 +669,12 @@ class _InstallmentSheetState extends State<_InstallmentSheet> {
             decoration: BoxDecoration(color: c.yellowBg, border: Border.all(color: c.yellowBorder), borderRadius: BorderRadius.circular(12)),
             child: Text(_boundSummary(now), style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: c.yellowInk)),
           ),
-          if (_proof != null) ...[
+          const SizedBox(height: 16),
+          const SheetLabel('JATUH TEMPO'),
+          _DueDayField(value: _dueDay, onChanged: (d) => setState(() => _dueDay = d)),
+          if (_paid != null) ...[
             const SizedBox(height: 16),
-            SheetLabel('BUKTI BAYAR ${_monthLabel(now).toUpperCase()}'),
-            ProofField(controller: _proof!, sub: 'Struk atau bukti transfer cicilan bulan ini'),
+            _PaidSection(month: now, paid: _paid!.paid, onToggle: () => setState(() => _paid!.paid = !_paid!.paid), proof: _paid!.proof),
           ],
         ] else ...[
           const SheetLabel('TOTAL UTANG'),
@@ -510,12 +683,12 @@ class _InstallmentSheetState extends State<_InstallmentSheet> {
         const SizedBox(height: 20),
         SheetPrimaryButton(
           label: 'Simpan',
-          disabledLabel: (_proof == null ? null : _proofHint(_proof!)) ?? (_bound ? 'Isi nama dan nominalnya' : 'Isi nama dan totalnya'),
+          disabledLabel: (_paid != null && _paid!.paid ? _proofHint(_paid!.proof) : null) ?? (_bound ? 'Isi nama dan nominalnya' : 'Isi nama dan totalnya'),
           onTap: _valid ? _save : null,
         ),
         if (widget.installment != null) ...[
           const SizedBox(height: 10),
-          SheetSecondaryButton(label: 'Tandai lunas bulan ini', onTap: _markPaid),
+          SheetSecondaryButton(label: 'Lunasi & akhiri bulan ini', onTap: _markPaid),
         ],
         if (!_isNew) ...[
           const SizedBox(height: 10),
