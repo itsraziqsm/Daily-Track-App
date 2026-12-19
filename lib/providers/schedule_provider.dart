@@ -6,6 +6,7 @@ import '../theme/app_themes.dart';
 import '../db/database_helper.dart';
 import '../models/activity.dart';
 import '../models/daily_log.dart';
+import '../models/day_override.dart';
 import '../models/notification_prefs.dart';
 import '../models/template.dart';
 import '../services/notification_service.dart';
@@ -49,6 +50,7 @@ class ScheduleProvider extends ChangeNotifier {
   Map<int, DailyLog> _todayLogs = {};
   List<DailyLog> _allLogs = [];
   Map<int, Activity> _activityIndex = {};
+  Map<String, DayOverride> _overrides = {};
 
   /// Sakelar utama notifikasi; mati berarti tidak ada notifikasi apa pun.
   bool notificationsEnabled = true;
@@ -65,8 +67,33 @@ class ScheduleProvider extends ChangeNotifier {
   String get todayKey => AppTime.dateKey(AppTime.now());
   AppTimeZone get timeZone => AppTime.zone;
 
-  /// Template yang berlaku untuk hari ini menurut penugasan hari.
-  Template? get activeTemplate => templateForWeekday(AppTime.now().weekday);
+  /// Template yang berlaku hari ini: template khusus tanggal bila ada,
+  /// selain itu menurut penugasan hari. Null pada hari libur.
+  Template? get activeTemplate => templateForDate(AppTime.now());
+
+  /// Pengecualian (libur/template lain) yang berlaku pada [day].
+  DayOverride? overrideFor(DateTime day) => _overrides[AppTime.dateKey(day)];
+
+  /// Semua pengecualian, urut tanggal.
+  List<DayOverride> get dayOverrides => _overrides.values.toList()..sort((a, b) => a.date.compareTo(b.date));
+
+  /// [day] ditandai libur: tidak ada kegiatan yang dihitung.
+  bool isOffDay(DateTime day) => overrideFor(day)?.isOff ?? false;
+
+  /// Hari ini libur.
+  bool get isOffToday => isOffDay(AppTime.now());
+
+  /// Template yang berlaku pada tanggal [day]; null bila libur.
+  Template? templateForDate(DateTime day) {
+    final o = overrideFor(day);
+    if (o != null && o.isOff) return null;
+    if (o != null && o.templateId != null) {
+      for (final t in _templates) {
+        if (t.id == o.templateId) return t;
+      }
+    }
+    return templateForWeekday(day.weekday);
+  }
 
   Template? templateForWeekday(int weekday) {
     if (_templates.isEmpty) return null;
@@ -108,6 +135,7 @@ class ScheduleProvider extends ChangeNotifier {
     }
     _templates = await _db.allTemplates();
     _dayAssignments = await _db.dayAssignments();
+    _overrides = {for (final o in await _db.dayOverrides()) o.date: o};
     _activityIndex = {
       for (final t in _templates)
         for (final a in t.activities) a.id: a,
@@ -192,6 +220,43 @@ class ScheduleProvider extends ChangeNotifier {
     await load();
   }
 
+  // ---- Hari libur & pengecualian ----
+
+  /// Paling banyak sekian hari dalam satu kali simpan.
+  static const maxOverrideDays = 62;
+
+  /// Menandai rentang [from]–[to] (inklusif) sebagai libur, atau memakai
+  /// [templateId] khusus tanggal-tanggal itu. Menimpa pengecualian lama di
+  /// tanggal yang sama. Log yang sudah tercatat tidak dihapus.
+  Future<void> setDayOverride({
+    required DateTime from,
+    required DateTime to,
+    required DayOverrideKind kind,
+    int? templateId,
+    String? note,
+  }) async {
+    final start = DateTime(from.year, from.month, from.day);
+    final end = DateTime(to.year, to.month, to.day);
+    final trimmed = note?.trim();
+    final rows = <DayOverride>[
+      for (var d = start; !d.isAfter(end) && d.difference(start).inDays < maxOverrideDays; d = DateTime(d.year, d.month, d.day + 1))
+        DayOverride(
+          date: AppTime.dateKey(d),
+          kind: kind,
+          templateId: kind == DayOverrideKind.template ? templateId : null,
+          note: trimmed == null || trimmed.isEmpty ? null : trimmed,
+        ),
+    ];
+    await _db.saveDayOverrides(rows);
+    await load();
+  }
+
+  /// Menghapus pengecualian pada tanggal-tanggal [dates] ("yyyy-MM-dd").
+  Future<void> clearDayOverrides(List<String> dates) async {
+    await _db.deleteDayOverrides(dates);
+    await load();
+  }
+
   // ---- Notifikasi ----
 
   /// Saat menyalakan, izin sistem diminta lebih dulu; kalau ditolak,
@@ -230,6 +295,8 @@ class ScheduleProvider extends ChangeNotifier {
       agenda: notificationKinds[NotificationKind.agenda] ?? true,
       bills: notificationKinds[NotificationKind.bill] ?? true,
       activities: activities,
+      morningBody: _nextMorningBody,
+      todayOnly: _tomorrowDiffers,
       eachActivity: notificationKinds[NotificationKind.each] ?? false,
       morningSummary: notificationKinds[NotificationKind.morning] ?? false,
       nightSummary: notificationKinds[NotificationKind.night] ?? false,
@@ -237,6 +304,26 @@ class ScheduleProvider extends ChangeNotifier {
     );
     notificationsAllowed = await _notifications.hasPermission();
     notifyListeners();
+  }
+
+  /// Besok memakai jadwal lain karena pengecualian (libur atau template
+  /// khusus), jadi pengingat kegiatan hari ini tidak boleh berulang besok.
+  bool get _tomorrowDiffers {
+    final now = AppTime.now();
+    final tomorrow = DateTime(now.year, now.month, now.day + 1);
+    return overrideFor(tomorrow) != null || overrideFor(now) != null;
+  }
+
+  /// Isi ringkasan pagi (06.00) berikutnya: pagi ini bila belum lewat,
+  /// selain itu besok.
+  String get _nextMorningBody {
+    final now = AppTime.now();
+    final day = DateTime(now.year, now.month, now.day + (AppTime.minutesOfDay() < 6 * 60 ? 0 : 1));
+    final o = overrideFor(day);
+    if (o != null && o.isOff) return o.note == null ? 'Hari ini libur. Selamat beristirahat.' : 'Hari ini libur · ${o.note}. Selamat beristirahat.';
+    final acts = templateForDate(day)?.activities ?? const <Activity>[];
+    if (acts.isEmpty) return 'Belum ada kegiatan untuk hari ini.';
+    return '${acts.length} kegiatan hari ini, mulai ${acts.first.startTime}.';
   }
 
   // ---- Status kegiatan ----
@@ -340,18 +427,28 @@ class ScheduleProvider extends ChangeNotifier {
     return logs.every((l) => l.status == LogStatus.done) && logs.length >= expected;
   }
 
-  int _expectedCountFor(DateTime day) => templateForWeekday(day.weekday)?.activities.length ?? 0;
+  int _expectedCountFor(DateTime day) => templateForDate(day)?.activities.length ?? 0;
 
-  /// Jumlah hari sempurna berturut-turut, dihitung mundur dari kemarin.
+  /// Hari sebelum [day]. Memakai komponen tanggal supaya tidak tergeser jam.
+  static DateTime _prev(DateTime day) => DateTime(day.year, day.month, day.day - 1);
+
+  /// Jumlah hari sempurna berturut-turut, dihitung mundur dari kemarin. Hari
+  /// libur dilewati: tidak menambah streak, tapi juga tidak memutusnya.
   int get perfectStreak {
     final byDate = logsByDate;
     var streak = 0;
-    var day = AppTime.now().subtract(const Duration(days: 1));
-    while (true) {
+    final now = AppTime.now();
+    var day = _prev(DateTime(now.year, now.month, now.day));
+    var guard = 0;
+    while (guard++ < 3660) {
+      if (isOffDay(day)) {
+        day = _prev(day);
+        continue;
+      }
       final logs = byDate[AppTime.dateKey(day)];
       if (logs == null || !_isPerfectDay(logs, _expectedCountFor(day))) break;
       streak++;
-      day = day.subtract(const Duration(days: 1));
+      day = _prev(day);
     }
     return streak;
   }
@@ -369,19 +466,29 @@ class ScheduleProvider extends ChangeNotifier {
   /// Hari lengkap berturut-turut sampai hari ini. Hari ini ikut dihitung bila
   /// sudah lengkap; bila belum, streak berakhir kemarin dan belum dianggap
   /// putus karena harinya masih berjalan.
+  ///
+  /// Hari libur dilewati: tidak menambah streak, tapi juga tidak memutusnya.
   int get completedStreak {
     final byDate = logsByDate;
-    var day = AppTime.now();
-    if (!isCompletedDay(day, byDate)) day = day.subtract(const Duration(days: 1));
+    final now = AppTime.now();
+    var day = DateTime(now.year, now.month, now.day);
+    if (!isOffDay(day) && !isCompletedDay(day, byDate)) day = _prev(day);
     var streak = 0;
-    while (isCompletedDay(day, byDate)) {
+    var guard = 0;
+    while (guard++ < 3660) {
+      if (isOffDay(day)) {
+        day = _prev(day);
+        continue;
+      }
+      if (!isCompletedDay(day, byDate)) break;
       streak++;
-      day = day.subtract(const Duration(days: 1));
+      day = _prev(day);
     }
     return streak;
   }
 
-  /// Streak hari lengkap terpanjang sepanjang riwayat log.
+  /// Streak hari lengkap terpanjang sepanjang riwayat log; hari libur
+  /// dilewati tanpa memutus.
   int get bestCompletedStreak {
     final byDate = logsByDate;
     if (byDate.isEmpty) return 0;
@@ -390,18 +497,22 @@ class ScheduleProvider extends ChangeNotifier {
     final today = DateTime(now.year, now.month, now.day);
     var best = 0, run = 0;
     for (var day = first; !day.isAfter(today); day = DateTime(day.year, day.month, day.day + 1)) {
+      if (isOffDay(day)) continue;
       run = isCompletedDay(day, byDate) ? run + 1 : 0;
       if (run > best) best = run;
     }
     return best;
   }
 
-  /// Persentase kegiatan selesai (termasuk terlambat) untuk 7 hari terakhir termasuk hari ini.
+  /// Persentase kegiatan selesai (termasuk terlambat) untuk 7 hari terakhir
+  /// termasuk hari ini. Hari libur bernilai 0 dan dilewati
+  /// [weekDisciplinePct]; cek dengan [isOffDay].
   List<MapEntry<DateTime, double>> get last7DaysCompletion {
     final byDate = logsByDate;
     final out = <MapEntry<DateTime, double>>[];
     for (var i = 6; i >= 0; i--) {
-      final day = AppTime.now().subtract(Duration(days: i));
+      final now = AppTime.now();
+      final day = DateTime(now.year, now.month, now.day - i);
       final logs = byDate[AppTime.dateKey(day)] ?? [];
       final expected = _expectedCountFor(day);
       final completed = logs.where((l) => l.status != LogStatus.cancelled).length;
@@ -410,8 +521,10 @@ class ScheduleProvider extends ChangeNotifier {
     return out;
   }
 
+  /// Rata-rata 7 hari terakhir tanpa hari libur, supaya libur tidak
+  /// menurunkan angkanya.
   double get weekDisciplinePct {
-    final days = last7DaysCompletion;
+    final days = last7DaysCompletion.where((e) => !isOffDay(e.key)).toList();
     if (days.isEmpty) return 0;
     return days.fold<double>(0, (a, b) => a + b.value) / days.length;
   }

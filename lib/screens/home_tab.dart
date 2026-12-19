@@ -2,6 +2,7 @@ import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
 
 import '../models/activity.dart';
@@ -23,6 +24,7 @@ class HomeTab extends StatelessWidget {
     final provider = context.watch<ScheduleProvider>();
     final agenda = context.watch<AgendaProvider>();
     final activities = provider.activities;
+    final todayOverride = provider.overrideFor(AppTime.now());
     final allSet = activities.isNotEmpty && activities.every((a) => provider.todayLogs.containsKey(a.id));
 
     return CustomScrollView(
@@ -43,7 +45,25 @@ class HomeTab extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(22, 4, 22, 26),
           sliver: SliverList(
             delegate: SliverChildListDelegate([
-              if (activities.isEmpty)
+              if (todayOverride != null && todayOverride.isOff)
+                _OffDayCard(note: todayOverride.note, onUndo: () => provider.clearDayOverrides([todayOverride.date]))
+              else if (todayOverride != null && provider.activeTemplate != null)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: Row(
+                    children: [
+                      Icon(LucideIcons.layoutTemplate, size: 14, color: c.inkMuted),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: Text(
+                          'Khusus hari ini: template ${provider.activeTemplate!.name}${todayOverride.note == null ? '' : ' · ${todayOverride.note}'}',
+                          style: TextStyle(fontFamily: AppFonts.subtitle, fontSize: 11.5, fontWeight: FontWeight.w700, color: c.inkMuted),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              if (activities.isEmpty && !provider.isOffToday)
                 Padding(
                   padding: const EdgeInsets.only(top: 40),
                   child: Text(
@@ -107,6 +127,49 @@ class HomeTab extends StatelessWidget {
     if (reason == null) return;
     await provider.markCancelled(activity, reason);
     await agenda.skipActivityToday(activity.id);
+  }
+}
+
+/// Pengganti daftar kegiatan pada hari libur.
+class _OffDayCard extends StatelessWidget {
+  final String? note;
+  final VoidCallback onUndo;
+  const _OffDayCard({required this.note, required this.onUndo});
+
+  @override
+  Widget build(BuildContext context) {
+    final c = AppColors.of(context);
+    return Container(
+      margin: const EdgeInsets.only(top: 8),
+      padding: const EdgeInsets.fromLTRB(18, 20, 18, 14),
+      decoration: BoxDecoration(
+        color: c.cardWarm,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: c.yellowBorder2, width: 1.5),
+      ),
+      child: Column(
+        children: [
+          Icon(LucideIcons.palmtree, size: 30, color: c.yellowInk2),
+          const SizedBox(height: 10),
+          Text(
+            note == null ? 'Hari ini libur' : 'Hari ini libur · $note',
+            textAlign: TextAlign.center,
+            style: TextStyle(fontFamily: AppFonts.title, fontSize: 17, fontWeight: FontWeight.w800, color: c.yellowInk),
+          ),
+          const SizedBox(height: 5),
+          Text(
+            'Kegiatan tidak dihitung dan streak tidak putus. Selamat beristirahat.',
+            textAlign: TextAlign.center,
+            style: TextStyle(fontFamily: AppFonts.subtitle, fontSize: 12, fontWeight: FontWeight.w600, color: c.yellowInk2, height: 1.4),
+          ),
+          const SizedBox(height: 8),
+          TextButton(
+            onPressed: onUndo,
+            child: Text('Batalkan libur', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: c.orangeChipInk)),
+          ),
+        ],
+      ),
+    );
   }
 }
 

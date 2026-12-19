@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
 
 import '../providers/schedule_provider.dart';
@@ -100,7 +101,12 @@ class StatsScreen extends StatelessWidget {
                   Expanded(
                     child: Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 3.5),
-                      child: _DayBar(pct: entry.value, dayLabel: _dayInitials[entry.key.weekday % 7], isToday: _isToday(entry.key)),
+                      child: _DayBar(
+                        pct: entry.value,
+                        dayLabel: _dayInitials[entry.key.weekday % 7],
+                        isToday: _isToday(entry.key),
+                        off: provider.isOffDay(entry.key),
+                      ),
                     ),
                   ),
               ],
@@ -153,11 +159,34 @@ class _DayBar extends StatelessWidget {
   final double pct;
   final String dayLabel;
   final bool isToday;
-  const _DayBar({required this.pct, required this.dayLabel, required this.isToday});
+
+  /// Hari libur: tanpa batang, tidak ikut rata-rata.
+  final bool off;
+  const _DayBar({required this.pct, required this.dayLabel, required this.isToday, this.off = false});
 
   @override
   Widget build(BuildContext context) {
     final c = AppColors.of(context);
+    if (off) {
+      return Column(
+        mainAxisAlignment: MainAxisAlignment.end,
+        children: [
+          Text('libur', style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w700, color: c.inkMuted2)),
+          const SizedBox(height: 7),
+          Expanded(
+            child: Container(
+              decoration: BoxDecoration(
+                borderRadius: const BorderRadius.only(topLeft: Radius.circular(8), topRight: Radius.circular(8), bottomLeft: Radius.circular(3), bottomRight: Radius.circular(3)),
+                border: Border.all(color: c.lineSoft, width: 1.5),
+              ),
+              child: Center(child: Icon(LucideIcons.palmtree, size: 14, color: c.inkMuted2)),
+            ),
+          ),
+          const SizedBox(height: 7),
+          Text(dayLabel, style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: isToday ? c.ink : c.inkMuted2)),
+        ],
+      );
+    }
     final color = pct >= 0.95 ? c.yellow : (pct >= 0.7 ? c.yellowBorder2 : c.orange);
     return Column(
       mainAxisAlignment: MainAxisAlignment.end,

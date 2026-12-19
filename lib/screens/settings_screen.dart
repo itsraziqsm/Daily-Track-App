@@ -15,6 +15,7 @@ import '../widgets/toggle_row.dart';
 import '../widgets/tolerance_sheet.dart';
 import 'auth_settings_screen.dart';
 import 'cancellation_log_screen.dart';
+import 'day_overrides_screen.dart';
 import 'manage_templates_screen.dart';
 import 'notification_settings_screen.dart';
 import 'stats_screen.dart';
@@ -23,6 +24,16 @@ import 'theme_picker_screen.dart';
 /// Layar "Pengaturan", dibuka dari tombol profil di app bar — template yang
 /// aktif hari ini, pintu masuk ke Kelola Template, tampilan, aturan
 /// pelacakan, pengingat, dan menu lainnya.
+/// Ringkasan baris "Hari libur & pengecualian".
+String _overridesSub(ScheduleProvider provider) {
+  final today = AppTime.dateKey(AppTime.now());
+  final upcoming = provider.dayOverrides.where((o) => o.date.compareTo(today) >= 0).toList();
+  if (upcoming.isEmpty) return 'Sakit, cuti, mudik, atau template lain untuk tanggal tertentu';
+  final off = upcoming.where((o) => o.isOff).length;
+  final other = upcoming.length - off;
+  return [if (off > 0) '$off hari libur', if (other > 0) '$other hari template khusus'].join(' · ') + ' ke depan';
+}
+
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
 
@@ -31,6 +42,7 @@ class SettingsScreen extends StatelessWidget {
     final c = AppColors.of(context);
     final provider = context.watch<ScheduleProvider>();
     final active = provider.activeTemplate;
+    final todayOverride = provider.overrideFor(AppTime.now());
     final cancelled = provider.cancelledLogs.length;
     final lock = context.watch<AppLock>();
 
@@ -68,14 +80,16 @@ class SettingsScreen extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        active?.name ?? 'Belum ada template',
+                        provider.isOffToday ? 'Hari ini libur' : (active?.name ?? 'Belum ada template'),
                         style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, letterSpacing: -0.2, color: c.yellowInk),
                       ),
                       const SizedBox(height: 3),
                       Text(
-                        active == null
+                        provider.isOffToday
+                            ? '${todayOverride?.note ?? 'Libur'} · kegiatan tidak dihitung'
+                            : active == null
                             ? 'Buat satu lewat Kelola Template'
-                            : 'Aktif hari ini · ${active.activities.length} kegiatan · ${active.rangeLabel}',
+                            : '${todayOverride != null ? 'Khusus hari ini' : 'Aktif hari ini'} · ${active.activities.length} kegiatan · ${active.rangeLabel}',
                         style: TextStyle(fontFamily: AppFonts.subtitle, fontSize: 11.5, fontWeight: FontWeight.w600, color: c.yellowInk2),
                       ),
                     ],
@@ -89,6 +103,12 @@ class SettingsScreen extends StatelessWidget {
             label: 'Kelola Template',
             sub: '${provider.templates.length} template · atur kegiatan dan hari pemakaiannya',
             builder: (_) => const ManageTemplatesScreen(),
+          ),
+          const SizedBox(height: 9),
+          LinkRow(
+            label: 'Hari libur & pengecualian',
+            sub: _overridesSub(provider),
+            builder: (_) => const DayOverridesScreen(),
           ),
           const SizedBox(height: 26),
           Text('TAMPILAN', style: TextStyle(fontFamily: AppFonts.subtitle, fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 1.2, color: c.inkMuted)),

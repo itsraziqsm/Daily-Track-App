@@ -179,6 +179,8 @@ class NotificationService {
     required bool agenda,
     bool bills = true,
     required List<Activity> activities,
+    String? morningBody,
+    bool todayOnly = false,
     required bool eachActivity,
     required bool morningSummary,
     required bool nightSummary,
@@ -187,7 +189,7 @@ class NotificationService {
     _enabled = enabled;
     _agendaEnabled = agenda;
     _billsEnabled = bills;
-    _activityConfig = _ActivityReminders(activities, eachActivity, morningSummary, nightSummary, minutesBefore);
+    _activityConfig = _ActivityReminders(activities, eachActivity, morningSummary, nightSummary, minutesBefore, morningBody: morningBody, todayOnly: todayOnly);
     return _rescheduleAll();
   }
 
@@ -248,29 +250,38 @@ class NotificationService {
 
     final config = _activityConfig;
     if (config == null) return;
-    final _ActivityReminders(:activities, :eachActivity, :morningSummary, :nightSummary, :minutesBefore) = config;
+    final _ActivityReminders(:activities, :eachActivity, :morningSummary, :nightSummary, :minutesBefore, :morningBody, :todayOnly) = config;
 
     if (eachActivity) {
       for (final a in activities) {
         final at = a.startMinutes - minutesBefore;
-        await _scheduleDaily(
-          id: _activityIdBase + a.id,
-          title: a.title,
-          body: 'Mulai ${a.startTime} · $minutesBefore menit lagi',
-          minutesOfDay: at,
-        );
+        final id = _activityIdBase + a.id;
+        final body = 'Mulai ${a.startTime} · $minutesBefore menit lagi';
+        if (todayOnly) {
+          // Hari ini atau besok punya pengecualian (libur/template khusus):
+          // pengingat hanya untuk sisa hari ini, tidak berulang. Jadwal besok
+          // disusun ulang saat aplikasi dibuka.
+          final instant = _nextInstantUtc(at % (24 * 60));
+          if (_isTodayInAppZone(instant, at)) {
+            await _schedule(id: id, title: a.title, body: body, at: instant, repeatDaily: false);
+          }
+        } else {
+          await _scheduleDaily(id: id, title: a.title, body: body, minutesOfDay: at);
+        }
       }
     }
 
     if (morningSummary) {
-      await _scheduleDaily(
-        id: _morningId,
-        title: 'Ringkasan pagi',
-        body: activities.isEmpty
-            ? 'Belum ada kegiatan untuk hari ini.'
-            : '${activities.length} kegiatan hari ini, mulai ${activities.first.startTime}.',
-        minutesOfDay: 6 * 60,
-      );
+      final body = morningBody ??
+          (activities.isEmpty
+              ? 'Belum ada kegiatan untuk hari ini.'
+              : '${activities.length} kegiatan hari ini, mulai ${activities.first.startTime}.');
+      if (todayOnly) {
+        // Isinya hanya benar untuk satu pagi; pagi berikutnya disusun ulang.
+        await _schedule(id: _morningId, title: 'Ringkasan pagi', body: body, at: _nextInstantUtc(6 * 60), repeatDaily: false);
+      } else {
+        await _scheduleDaily(id: _morningId, title: 'Ringkasan pagi', body: body, minutesOfDay: 6 * 60);
+      }
     }
 
     if (nightSummary) {
@@ -369,6 +380,16 @@ class NotificationService {
     }
   }
 
+  /// [instant] jatuh pada tanggal hari ini menurut zona aplikasi; menit
+  /// negatif (pengingat sebelum tengah malam untuk kegiatan 00.05) dianggap
+  /// milik kemarin, jadi tidak dijadwalkan.
+  bool _isTodayInAppZone(tz.TZDateTime instant, int minutes) {
+    if (minutes < 0) return false;
+    final local = instant.toUtc().add(AppTime.zone.offset);
+    final now = AppTime.now();
+    return local.year == now.year && local.month == now.month && local.day == now.day;
+  }
+
   /// Instan UTC berikutnya untuk [minutesOfDay] pada zona waktu aplikasi.
   tz.TZDateTime _nextInstantUtc(int minutesOfDay) {
     final offset = AppTime.zone.offset;
@@ -393,5 +414,12 @@ class _ActivityReminders {
   final bool nightSummary;
   final int minutesBefore;
 
-  const _ActivityReminders(this.activities, this.eachActivity, this.morningSummary, this.nightSummary, this.minutesBefore);
+  /// Isi ringkasan pagi berikutnya; null memakai [activities].
+  final String? morningBody;
+
+  /// Pengingat kegiatan hanya untuk sisa hari ini, tidak berulang harian.
+  final bool todayOnly;
+
+  const _ActivityReminders(this.activities, this.eachActivity, this.morningSummary, this.nightSummary, this.minutesBefore,
+      {this.morningBody, this.todayOnly = false});
 }

@@ -6,9 +6,11 @@ import 'package:provider/provider.dart';
 
 import '../models/agenda_item.dart';
 import '../providers/agenda_provider.dart';
+import '../providers/schedule_provider.dart';
 import '../theme/app_theme.dart';
 import '../utils/app_time.dart';
 import '../widgets/agenda_sheet.dart';
+import 'day_overrides_screen.dart';
 import '../widgets/animated_check_circle.dart';
 
 const _dowLabels = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'];
@@ -40,14 +42,16 @@ class _AgendaTabState extends State<AgendaTab> {
   Widget build(BuildContext context) {
     final c = AppColors.of(context);
     final agenda = context.watch<AgendaProvider>();
+    final schedule = context.watch<ScheduleProvider>();
     final items = agenda.itemsOn(_selected);
     final today = _today;
+    final selectedOverride = schedule.overrideFor(_selected);
     final dayLabel = DateFormat('EEEE, d MMMM', 'id_ID').format(_selected);
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(22, 8, 22, 26),
       children: [
-        _calendar(c, agenda, today),
+        _calendar(c, agenda, schedule, today),
         const SizedBox(height: 22),
         Row(
           crossAxisAlignment: CrossAxisAlignment.baseline,
@@ -65,6 +69,23 @@ class _AgendaTabState extends State<AgendaTab> {
             ),
           ],
         ),
+        if (selectedOverride != null) ...[
+          const SizedBox(height: 6),
+          Row(
+            children: [
+              Icon(selectedOverride.isOff ? LucideIcons.palmtree : LucideIcons.layoutTemplate, size: 14, color: c.yellowInk2),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  selectedOverride.isOff
+                      ? 'Libur${selectedOverride.note == null ? '' : ' · ${selectedOverride.note}'} · kegiatan tidak dihitung'
+                      : 'Template khusus: ${schedule.templateForDate(_selected)?.name ?? '—'}',
+                  style: TextStyle(fontFamily: AppFonts.subtitle, fontSize: 11.5, fontWeight: FontWeight.w700, color: c.yellowInk2),
+                ),
+              ),
+            ],
+          ),
+        ],
         const SizedBox(height: 11),
         if (items.isEmpty)
           Padding(
@@ -105,11 +126,19 @@ class _AgendaTabState extends State<AgendaTab> {
             ),
           ),
         ),
+        if (selectedOverride == null && !_selected.isBefore(today))
+          Center(
+            child: TextButton.icon(
+              onPressed: () => showDayOverrideSheet(context, from: _selected),
+              icon: Icon(LucideIcons.palmtree, size: 15, color: c.inkMuted),
+              label: Text('Tandai libur', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: c.inkMuted)),
+            ),
+          ),
       ],
     );
   }
 
-  Widget _calendar(AppColors c, AgendaProvider agenda, DateTime today) {
+  Widget _calendar(AppColors c, AgendaProvider agenda, ScheduleProvider schedule, DateTime today) {
     final monthLabel = DateFormat('MMMM yyyy', 'id_ID').format(_month);
     final firstOfMonth = DateTime(_month.year, _month.month, 1);
     final daysInMonth = DateTime(_month.year, _month.month + 1, 0).day;
@@ -163,14 +192,15 @@ class _AgendaTabState extends State<AgendaTab> {
               ),
             for (var i = 0; i < leadingBlank; i++) const SizedBox.shrink(),
             for (var day = 1; day <= daysInMonth; day++)
-              _dayCell(c, agenda, DateTime(_month.year, _month.month, day), today),
+              _dayCell(c, agenda, schedule, DateTime(_month.year, _month.month, day), today),
           ],
         ),
       ],
     );
   }
 
-  Widget _dayCell(AppColors c, AgendaProvider agenda, DateTime date, DateTime today) {
+  Widget _dayCell(AppColors c, AgendaProvider agenda, ScheduleProvider schedule, DateTime date, DateTime today) {
+    final off = schedule.isOffDay(date);
     final items = agenda.itemsOn(date);
     final pending = items.where((i) => !agenda.isDoneOn(i, date)).length;
     final isToday = date == today;
@@ -212,7 +242,12 @@ class _AgendaTabState extends State<AgendaTab> {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  for (var i = 0; i < items.length.clamp(0, 3); i++) ...[
+                  // Hari libur: satu titik kuning tua di depan titik agenda.
+                  if (off) ...[
+                    Container(width: 5, height: 5, decoration: BoxDecoration(shape: BoxShape.circle, color: c.yellowInk2)),
+                    if (items.isNotEmpty) const SizedBox(width: 2.5),
+                  ],
+                  for (var i = 0; i < items.length.clamp(0, off ? 2 : 3); i++) ...[
                     if (i > 0) const SizedBox(width: 2.5),
                     Container(
                       width: 5,

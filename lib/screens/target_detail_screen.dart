@@ -351,13 +351,14 @@ class _StreakGrid extends StatelessWidget {
             for (final d in days)
               Builder(builder: (context) {
                 final done = schedule.isCompletedDay(d, byDate);
+                final off = schedule.isOffDay(d);
                 final isToday = d == today;
                 return Container(
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
-                    color: done ? c.yellow : c.lineSoft2,
+                    color: done ? c.yellow : (off ? null : c.lineSoft2),
                     borderRadius: BorderRadius.circular(9),
-                    border: isToday ? Border.all(color: c.ink, width: 2) : null,
+                    border: isToday ? Border.all(color: c.ink, width: 2) : (off ? Border.all(color: c.lineSoft, width: 1.5) : null),
                   ),
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
@@ -376,6 +377,10 @@ class _StreakGrid extends StatelessWidget {
             _Swatch(color: c.yellow, label: 'Semua selesai'),
             const SizedBox(width: 14),
             _Swatch(color: c.lineSoft2, label: 'Belum lengkap'),
+            if (days.any(schedule.isOffDay)) ...[
+              const SizedBox(width: 14),
+              _Swatch(color: c.bg, label: 'Libur · tidak memutus'),
+            ],
           ],
         ),
       ],
