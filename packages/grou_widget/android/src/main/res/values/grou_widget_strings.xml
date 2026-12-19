@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="grou_widget_today_label">GroU · Hari ini</string>
+    <string name="grou_widget_today_desc">Kegiatan yang sedang atau akan berjalan, beserta progres hari ini</string>
+    <string name="grou_widget_expense_label">GroU · Catat pengeluaran</string>
+    <string name="grou_widget_expense_desc">Tombol cepat untuk mencatat pengeluaran</string>
+    <string name="grou_widget_placeholder_label">GROU</string>
+    <string name="grou_widget_placeholder_title">Buka GroU</string>
+    <string name="grou_widget_placeholder_time">untuk memuat jadwal</string>
+    <string name="grou_widget_expense_title">Catat pengeluaran</string>
+    <string name="grou_widget_expense_sub">GroU · Keuangan</string>
+</resources>

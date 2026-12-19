@@ -1,0 +1,19 @@
+name: grou_widget
+description: Widget layar utama GroU (kegiatan berikutnya + progres hari ini, dan tombol cepat catat pengeluaran). Plugin lokal, hanya Android.
+version: 0.1.0
+publish_to: 'none'
+
+environment:
+  sdk: '>=3.0.0 <4.0.0'
+  flutter: '>=3.3.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+flutter:
+  plugin:
+    platforms:
+      android:
+        package: id.grou.grou_widget
+        pluginClass: GrouWidgetPlugin

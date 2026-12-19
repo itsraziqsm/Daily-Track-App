@@ -32,6 +32,9 @@ dependencies:
   # Plugin lokal (Android): pemilih nada dering, unggah file audio, pratinjau.
   grou_sound:
     path: packages/grou_sound
+  # Widget layar utama (kegiatan berikutnya, catat pengeluaran); plugin lokal.
+  grou_widget:
+    path: packages/grou_widget
   # Bukti transaksi: ambil dari kamera bawaan / galeri, folder privat untuk
   # menyimpannya, dan reduksi (ubah ukuran, buang EXIF, simpan ulang JPEG)
   # dengan pustaka gambar Dart murni tanpa kode native.
